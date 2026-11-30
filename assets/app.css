@@ -584,3 +584,6 @@ table.cmp { width: 100%; border-collapse: collapse; }
   main { grid-template-columns: minmax(0, 1fr); }
   #mx-blk, #list-wrap { min-width: 0; }
 }
+
+/* 禁用按钮通用态（自选对比：索引载入中「对比」灰置不可点，2026-11-30 compare.js 竞态修复配套） */
+button:disabled { opacity: .5; cursor: wait; }

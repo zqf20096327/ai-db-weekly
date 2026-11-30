@@ -376,6 +376,7 @@
 
   var seq = 0;
   function go() {
+    if (!DATA) return hint("项目索引还在载入（首访约 0.8MB），稍候几秒再点「对比」。");
     var va = q("#cmp-a").value, vb = q("#cmp-b").value;
     var ia = q("#cmp-a").sel || resolve(va), ib = q("#cmp-b").sel || resolve(vb);
     if (!va.trim() && !vb.trim()) return hint("先输入项目 A 和项目 B，再点「对比」。");
@@ -423,15 +424,24 @@
     if (!e.target.closest(".cmp-cell")) { q("#cmp-a")._close(); q("#cmp-b")._close(); }
   });
   attach("cmp-a", "cmp-am"); attach("cmp-b", "cmp-bm");
-  hint("输入项目 A、B 后点「对比」。");
+  hint("正在载入项目索引（首访约 0.8MB），稍候即可对比……");
 
-  /* 启动：取瘦索引 -> hash 预填（分享链直达结果） */
+  /* 启动：取瘦索引 -> hash 预填（分享链直达结果）
+     索引未到位期间点「对比」不得误报「不在部署集」（BY 空 resolve 必 miss）；加载失败
+     按钮保持灰置（禁点），只留刷屏提示——绝不落入"任何输入都不在部署集"的误导。 */
+  var goBtn = q("#cmp-go");
+  goBtn.disabled = true; goBtn.title = "项目索引载入中……";
   fetch(BASE + "/assets/" + B.idx)
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (data) {
       DATA = data;
       data.forEach(function (it) { BY[it.fn.toLowerCase()] = it; });
+      goBtn.disabled = false; goBtn.title = "";
       if (fromHash()) go();
+      else hint("输入项目 A、B 后点「对比」。");
     })
-    .catch(function (err) { console.warn("[compare] 瘦索引加载失败，保持静态索引：", err); hint("项目索引加载失败，请刷新重试。"); });
+    .catch(function (err) {
+      console.warn("[compare] 瘦索引加载失败，保持静态索引：", err);
+      hint("项目索引加载失败，请刷新重试。");
+    });
 })();
