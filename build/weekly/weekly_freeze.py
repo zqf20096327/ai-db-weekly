@@ -58,6 +58,7 @@ def main():
     meta, rows = cache["meta"], cache["rows"]
     draft = json.load(io.open(draft_path, encoding="utf-8"))
     assert draft.get("no", args.no) == args.no, "草稿期号不符"
+    FZ.slim_gate(args.no, draft)                          # 精简闸门（2026-12-02）：两段制/流程话黑名单/无「规模」行
     rec = FZ.build_record(args.no, pub, draft, meta, rows, FZ.stats(meta, rows))
     FZ.save_weekly(args.no, rec)
     print("OK 第 %d 期已冻结（%s · 快照 %s，深读 %d 篇，收录 %s）"

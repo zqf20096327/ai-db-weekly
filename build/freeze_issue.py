@@ -18,6 +18,11 @@
   速览轮换：单期 增星榜=全站总榜 + 版本动态=官方优先全类别；双期 增星榜=国产榜 + 版本动态=内核优先
 存储：data/weekly.js 由本脚本独占写入（对象键幂等）；build/build.py 只产 pool.js/detail.js，互不相扰。
 往期数据段冻结不重算（论据冻结、探索实时：文章内嵌数字为发刊快照，页面点开项目看到的才是现状）。
+
+精简令（2026-12-02，用户裁定）：--freeze 第 ≥9 期按两段制出稿并强制闸门——
+  深读 body ≤2 段（是什么 + 适合谁/风险观察点）、正文与导读禁选题流程话（为什么本期选它/保底席位/
+  冷却名单/类别轮盘）、导读不写「规模」行；数字条 nums（hero 6 项）与深读卡面 nums（4 格）不再产出
+  （数字归展开后的 panel 8 格）；一句话情报只留项目级 3 类（增速冠军/内核发版/归档避雷），统计行不产。
 """
 import argparse
 import json
@@ -107,6 +112,27 @@ def save_weekly(no, rec):
     WEEKLY_JS.write_text(txt, encoding="utf-8", newline="\n")
 
 
+SLIM_NO = 9          # 精简纪律自第 9 期起（1-8 期为已发刊冻结文本，不追溯）
+SLIM_BAN = ("为什么本期选它", "为什么登上", "为什么选它", "保底席位", "冷却名单", "类别轮盘")
+
+
+def slim_gate(no, draft):
+    """精简闸门（2026-12-02 用户令）：底稿写作纪律的程序兜底，违反即拒冻。"""
+    if no < SLIM_NO:
+        return
+    for lab, _ in draft.get("lede") or []:
+        if lab == "规模":
+            sys.exit(f"精简拦截：第 {no} 期导读有「规模」行（收录数不再进导读）")
+    for a in draft.get("deep") or []:
+        body = a.get("body") or []
+        if len(body) > 2:
+            sys.exit(f"精简拦截：{a.get('fn')} 深读 {len(body)} 段，应 ≤2 段（是什么+适合谁/风险）")
+        for p in body:
+            hit = next((b for b in SLIM_BAN if b in p), None)
+            if hit:
+                sys.exit(f"精简拦截：{a.get('fn')} 正文含选题流程话「{hit}」")
+
+
 # ---------- 当期数据统计（镜像 index.html 旧口径） ----------
 def stats(meta, pool):
     cut7 = snap_minus(meta["snap"], 7)
@@ -148,13 +174,9 @@ def build_record(no, pub_date, draft, meta, pool, st):
     deep = []
     for a in draft["deep"]:
         r = by_fn.get(a["fn"])
-        nums, panel = [], []
+        panel = []
         if r:
             g7 = r[I["G7"]]
-            nums = [["Star", fmtk(r[I["ST"]])],
-                    ["本周", ("+" + str(g7)) if (g7 or 0) > 0 else "±0"],
-                    ["c/7天", "—" if r[I["C7"]] is None else str(r[I["C7"]])],
-                    ["贡献者", "—" if r[I["CT"]] is None else fmtk(r[I["CT"]])]]
             panel = [["Star", fmtk(r[I["ST"]])],
                      ["本周增星", ("+" + str(g7)) if (g7 or 0) > 0 else "—"],
                      ["7天提交", "—" if r[I["C7"]] is None else str(r[I["C7"]])],
@@ -163,7 +185,7 @@ def build_record(no, pub_date, draft, meta, pool, st):
                      ["最新发版", r[I["RV"]] or "—"],
                      ["许可证", r[I["LIC"]] or "—"],
                      ["活跃度", f"{act(r)}/100"]]
-        deep.append({**a, "nums": nums, "panel": panel})
+        deep.append({**a, "panel": panel})
 
     # 导读三行：草稿提供手写版则优先（编辑口径），否则模板自动生成
     total = meta.get("total") or len(pool)
@@ -179,16 +201,7 @@ def build_record(no, pub_date, draft, meta, pool, st):
         risk_html = (f'近 7 天<b>新披露</b>高危通告 {len(st["sec"])} 起'
                      + (f'，{short(sec_top[I["FN"]])} 影响最大' if sec_top else "")
                      + f'；{st["stale_n"]:,} 个千星级工具停维或归档')
-        lede = [["亮点", lead_html], ["风险", risk_html],
-                ["规模", f"全站收录 {total:,} 个项目，17 库生态，每周更新一次"]]
-
-    # 数字条 6 项
-    nums = [["收录项目", f"{total:,}", "projects.html"],
-            ["新披露通告(7天)", str(len(st["sec"])), "projects.html#sec=hi"],
-            ["发版项目(7天)", str(len(st["rel"])), "projects.html#sort=rel"],
-            ["停维预警", str(st["stale_n"]), "projects.html#mst=gone"],
-            ["AI 工具", str(st["ai_n"]), "projects.html#ai=ai"],
-            ["新项目(45天)", str(len(st["news"])), "projects.html#sort=new"]]
+        lede = [["亮点", lead_html], ["风险", risk_html]]
 
     # 速览四卡（轮换：单期全站+官方优先；双期国产榜+内核优先）
     gain_list = st["topg"] if no % 2 == 1 else st["topg_cn"]
@@ -222,7 +235,7 @@ def build_record(no, pub_date, draft, meta, pool, st):
                            } for r in st["news"][:3]]},
     }
 
-    # 一句话情报 6 条
+    # 一句话情报 3 条（项目级；站内统计行不产——速览卡 hint 已有，2026-12-02 精简令）
     g1 = st["topg"][0] if st["topg"] else None
     kernel = next((r for r in st["rel"] if r[I["CAT"]] == "内核/引擎" and r[I["O"]]), None)
     arc = sorted([r for r in pool if r[I["ARC"]]], key=lambda r: -r[I["ST"]])
@@ -235,9 +248,6 @@ def build_record(no, pub_date, draft, meta, pool, st):
         lines.append(f'内核发版：<code>{kernel[I["FN"]]}</code> 发布 <b>{kernel[I["RV"]]}</b>（{kernel[I["RP"]]}）')
     if arc1:
         lines.append(f'<code>{arc1[I["FN"]]}</code>（★{fmtk(arc1[I["ST"]])}）已标记归档，选型避开')
-    lines.append(f'近 7 天新披露安全通告 <b>{len(st["sec"])}</b> 起、发版 <b>{len(st["rel"])}</b> 个项目')
-    lines.append(f'AI 渗透：在册 AI 相关工具 {st["ai_n"]} 个，其中 MCP 类 {st["ai_mcp"]} 个')
-    lines.append(f'45 天窗口内新入库且已归属的工具 <b>{len(st["news"])}</b> 个')
 
     theme = draft.get("theme") or {"cat": WHEEL[(no - 2) % len(WHEEL)], "side": "intl" if no % 2 == 1 else "cn"}
     return {
@@ -245,7 +255,7 @@ def build_record(no, pub_date, draft, meta, pool, st):
         "snap": meta["snap"], "built": meta.get("built", "?"),
         "growthBase": meta.get("growthBase", "?"), "g7cov": meta.get("g7cov", 0),
         "total": total, "theme": theme, "lede": lede, "deep": deep,
-        "nums": nums, "glance": glance, "onelines": lines,
+        "glance": glance, "onelines": lines,
     }
 
 
@@ -329,7 +339,7 @@ def plan(no, meta, pool, st, weekly):
     print(f"冷却名单（90 天内已写，勿重复）：{('、'.join(cooldown) or '无')}")
     rot = "增星榜=全站总榜 · 版本动态=官方优先全类别" if no % 2 == 1 else "增星榜=国产榜 · 版本动态=内核优先"
     print(f"速览轮换：{rot}")
-    print(f"流程：写 weekly/issues/issue-{no:03d}.json（三席各 ≥1 篇，字段同 issue-001）"
+    print(f"流程：写 weekly/issues/issue-{no:03d}.json（三席各 ≥1 篇，深读两段制、字段同 issue-009）"
           f" → python build/freeze_issue.py --freeze {no} --date {pub.isoformat()}")
 
 
@@ -355,6 +365,7 @@ def main():
     draft = json.loads(draft_path.read_text(encoding="utf-8"))
     if draft.get("no", no) != no:
         sys.exit(f"草稿期号 {draft.get('no')} 与 --freeze {no} 不一致")
+    slim_gate(no, draft)
     rec = build_record(no, pub, draft, meta, pool, stats(meta, pool))
     if not rec["total"]:
         sys.exit("sanity 拦截：收录总数为 0，pool.js 疑似异常，已拒绝写入")

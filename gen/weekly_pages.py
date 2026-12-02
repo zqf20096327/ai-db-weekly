@@ -12,6 +12,12 @@
   - <code>owner/repo</code> 速览写法与 glance 行 fn 按同一规则补链。
 活跃集来自 site/data/all-*.json 分片（数据契约，不读 collect 仓内部文件）。
 URL 模式 /weekly/{n}/ 属内容页，归 gen 侧声明（数据 URL 才归 build_site 契约，见 P7.8 注）。
+
+精简令（2026-12-02，用户裁定「版面不动、内容减重复」）：
+  - hero 数字条 numline 全线下线（站内统计周周不变，收录数 CTA 按钮已有）；深读卡面 4 格 nums
+    下线（展开 panel 8 格的纯子集）；冻结声明不再提「选稿依据」；
+  - 第 ≥9 期正文断言两段制：body ≤2 段、无「为什么本期选它」类选题流程话、导读无「规模」行；
+  - SEO 门槛 3000→2000。「规模」导读行与统计情报条归数据侧，freeze_issue 第 10 期起不再产出。
 """
 import glob, io, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I 隔离模式不自动加脚本目录
@@ -40,6 +46,12 @@ details.article-card > summary::-webkit-details-marker { display: none; }
 details.article-card .dr-article { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 6px; }
 .issue-panel { grid-template-columns: repeat(2,1fr); }
 .dr-actions { margin-top: 10px; }
+/* 深读正文结构化标签块（12-02）：标签=hero 导读 lede-k 同款令牌，条目字级与 .dr-article p 一致 */
+.dr-blk { margin-top: 12px; }
+.dr-k { display: block; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 2px; }
+.dr-blk p { margin: 6px 0 0; }
+.dr-blk ul { margin: 6px 0 0; padding-left: 17px; }
+.dr-blk li { font-size: 14px; line-height: 1.75; margin: 5px 0; color: var(--ink); }
 """
 
 ARCHIVE_CSS = """\
@@ -82,6 +94,22 @@ def active_fns(cfg):
 def strip_tags(s):
     return re.sub(r"<[^>]+>", "", s or "")
 
+SLIM_NO = 9          # 精简纪律自第 9 期起（1-8 期为已发刊冻结文本，不追溯改写）
+SLIM_BAN = ("为什么本期选它", "为什么登上", "为什么选它", "保底席位", "冷却名单", "类别轮盘")
+
+def slim_check(no, d):
+    """精简纪律断言：深读两段制（是什么+适合谁/风险）、正文与导读不写选题流程话。"""
+    if no < SLIM_NO:
+        return
+    for lab, _ in d.get("lede") or []:
+        assert lab != "规模", f"第 {no} 期导读仍有「规模」行（收录数归 CTA 按钮与速览卡，不再进导读）"
+    for a in d.get("deep") or []:
+        body = a.get("body") or []
+        assert len(body) <= 2, f"第 {no} 期 {a.get('fn')} 深读 {len(body)} 段（应 ≤2 段）"
+        for p in body:
+            hit = next((b for b in SLIM_BAN if b in p), None)
+            assert not hit, f"第 {no} 期 {a.get('fn')} 正文含流程话「{hit}」"
+
 # ---------- 内链重写 ----------
 
 def fn_link(fn, act, cfg, cnt):
@@ -121,9 +149,6 @@ def _hero(d, act, cfg, cnt, nos, home):
                + (f'<a href="{C.esc(C.url(URL_FIRST.format(n=nxt[0]), cfg))}">下一期 ›</a>' if nxt else "")
                + ("" if home else f'<a href="{C.esc(C.url("/", cfg))}">回到最新</a>')
                + f'<a href="{C.esc(C.url("/archive.html", cfg))}">往期 →</a>')
-    numline = "<i>·</i>".join(
-        f'<a href="{C.esc(C.url("/projects/", cfg))}"><b>{C.esc(r[1])}</b>{C.esc(r[0])}</a>'
-        for r in (d.get("nums") or [])[:6])   # 第 3 列是旧 JS 页锚链，弃
     lede = "\n".join(
         f'<div class="lede-row"><span class="lede-k">{C.esc(lab)}</span>'
         f'<div class="lede-t">{relink(txt, act, cfg, cnt)}</div></div>'
@@ -138,18 +163,42 @@ def _hero(d, act, cfg, cnt, nos, home):
       <a class="btn primary cta-top" href="{C.esc(C.url("/projects/", cfg))}">浏览 {len(act):,} 个项目档案 →</a>
     </div>
     <div class="issue-slogan">国际 7 库 · 国产 10 库 · 每周更新</div>
-    <div class="numline">{numline}</div>
     <div class="lede-label">本期导读</div>
     <div class="lede">
 {lede}
     </div>
   </section>"""
 
+def _dr_items(s):
+    """分号切条目（深读结构化 12-02）：每条去首尾空白与句尾句号，空条丢弃。"""
+    return [x.strip().rstrip("。") for x in s.split("；") if x.strip()]
+
+
+def _dr_body(a):
+    """深读正文结构化（12-02 用户令「正文别是文字墙」）：文字不变，按既有写作约定拆标签块——
+    首段=📌 是什么；含「适合谁：…风险观察点：」的段落拆成 👥/⚠ 两块条目列表；
+    无约定的旧稿（第 4 期归档卡等）回退纯 <p>，九期渲染永不崩。"""
+    body = a.get("body") or []
+    out = []
+    for i, p in enumerate(body):
+        if "适合谁：" in p and "风险观察点：" in p:
+            who_raw, risks_raw = p.split("风险观察点：", 1)
+            who = who_raw.split("适合谁：", 1)[1]
+            out.append('<div class="dr-blk"><span class="dr-k">👥 适合谁</span><ul>'
+                       + "".join(f"<li>{C.esc(t)}</li>" for t in _dr_items(who)) + "</ul></div>")
+            out.append('<div class="dr-blk"><span class="dr-k">⚠ 风险观察点</span><ul>'
+                       + "".join(f"<li>{C.esc(t)}</li>" for t in _dr_items(risks_raw)) + "</ul></div>")
+        else:
+            lab = '<span class="dr-k">📌 是什么</span>' if i == 0 else ""
+            wrap = ' class="dr-blk"' if lab else ""
+            out.append(f"<div{wrap}>{lab}<p>{C.esc(p)}</p></div>")
+    return "".join(out)
+
+
 def _deep_cards(d, act, cfg, cnt):
     out = []
     for a in d.get("deep") or []:
-        nums = "".join(f'<span><b>{C.esc(v)}</b> {C.esc(k)}</span>' for k, v in (a.get("nums") or [])[:4])
-        paras = "".join(f"<p>{C.esc(p)}</p>" for p in a.get("body") or [])
+        paras = _dr_body(a)
         panel = ('<div class="issue-panel">' + "".join(
             f'<div class="ip"><div class="k">{C.esc(k)}</div><div class="v mono">{C.esc(v)}</div></div>'
             for k, v in a["panel"]) + "</div>") if a.get("panel") else ""
@@ -162,10 +211,9 @@ def _deep_cards(d, act, cfg, cnt):
             f'<h3>{C.esc(a.get("title") or "")}</h3>\n'
             f'<div class="fn mono">{C.esc(fn)}</div>\n'
             f'<p>{C.esc(a.get("summary") or "")}</p>\n'
-            f'<div class="nums">{nums}</div>\n'
             f'<div class="read">阅读全文 ↓</div>\n</summary>\n'
             f'<div class="dr-article">\n{paras}\n{panel}\n{card_link}\n'
-            f'<div class="small muted" style="margin-top:12px">选稿依据与信号面板冻结于第 {d["no"]} 期'
+            f'<div class="small muted" style="margin-top:12px">信号面板冻结于第 {d["no"]} 期'
             f'（快照 {C.esc(d.get("snap") or "—")}）。</div>\n</div>\n</details>')
     return "\n".join(out)
 
@@ -287,18 +335,19 @@ def gen_weekly(cfg, ct, out_dir):
     cnt = {"j_link": 0, "j_drop": 0, "c_link": 0, "g_link": 0}
     n_expect = 0
     for no in nos:
+        slim_check(no, issues[no])
         gen_issue_page(issues[no], act, cfg, ct, out_dir, cnt, nos)
         n_expect += json.dumps(issues[no], ensure_ascii=False).count("data-fn=")   # dumps 转义引号，按 data-fn= 计
     assert cnt["j_link"] + cnt["j_drop"] == n_expect, \
         f"jump 重写数 {cnt['j_link']+cnt['j_drop']} != 源 data-fn 数 {n_expect}（正则漏抓，查属性顺序）"
     archive_html(issues, cfg, ct, out_dir)
-    # 正文可索引门槛：每期剥 script/style 后 >=3000 字（P7.1 通过标准）
+    # 正文可索引门槛：每期剥 script/style 后 >=2000 字（精简令后 3000→2000，2026-12-02）
     for no in nos:
         t = io.open(os.path.join(out_dir, URL_FIRST.format(n=no).lstrip("/"), "index.html"),
                     encoding="utf-8").read()
         txt = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)[\s\S]*?</\1>", "", t))
         n = len(" ".join(txt.split()))
-        assert n >= 3000, f"第 {no} 期正文仅 {n} 字（<3000）"
+        assert n >= 2000, f"第 {no} 期正文仅 {n} 字（<2000）"
     print(f"OK weekly_pages: {len(issues)} 期（/weekly/{{n}}/）+ archive.html（旧版排版静态直出）；"
           f"jump 真链 {cnt['j_link']}、降级 {cnt['j_drop']}；code 补链 {cnt['c_link']}；glance 补链 {cnt['g_link']}")
     return len(issues)

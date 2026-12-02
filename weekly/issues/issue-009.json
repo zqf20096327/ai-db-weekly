@@ -9,15 +9,11 @@
   "lede": [
     [
       "看点",
-      "类别席轮值到连接/代理，Google 开源的 <a href=\"#\" class=\"jump\" data-fn=\"googleapis/mcp-toolbox\">mcp-toolbox</a>（★17.0k，本周 +79）领跑全类并同步完成本期 AI 保底；Rust 重写 Postgres 的 <a href=\"#\" class=\"jump\" data-fn=\"malisper/pgrust\">pgrust</a> 单周 <b>+308</b>，成纯内核赛道最猛增量，详见板块席；增星榜前二仍是 claude-mem（+1,640）与 dbx（+761），均在冷却期"
+      "类别轮值到连接/代理，Google 开源的 <a href=\"#\" class=\"jump\" data-fn=\"googleapis/mcp-toolbox\">mcp-toolbox</a> 领跑全类；板块席给单周增星最猛的 Rust 重写 Postgres 项目 <a href=\"#\" class=\"jump\" data-fn=\"malisper/pgrust\">pgrust</a>，详见深读。"
     ],
     [
       "风险",
-      "近 7 天<b>新披露</b>安全通告 11 起：<a href=\"#\" class=\"jump\" data-fn=\"rqlite/rqlite\">rqlite</a> 于 11-24 再曝一则权限边界通告，五周内连爆 3 起鉴权漏洞（含 1 起 critical、1 起 high）并速推 v10.8.1，详见事件席；同窗还有 parse-server、mikro-orm、nocodb、teable 等高频自部署项目披露新通告，宜本周核对补丁线"
-    ],
-    [
-      "规模",
-      "站内收录 11,993 个项目档案，17 库生态，每周更新一次"
+      "近 7 天<b>新披露</b>安全通告密集：<a href=\"#\" class=\"jump\" data-fn=\"rqlite/rqlite\">rqlite</a> 五周内连出第三起鉴权通告，详见事件席；nocodb、parse-server 等高频自部署项目亦有新披露，宜核对补丁线。"
     ]
   ],
   "deep": [
@@ -28,8 +24,7 @@
       "title": "连接/代理进入 Agent 时代：Google 开源数据库工具箱 mcp-toolbox",
       "summary": "Google 开源的企业级数据库 MCP Server 与自定义工具框架：内置连接池、IAM 鉴权与 OpenTelemetry 观测，★17.0k、本周 +79，领跑连接/代理类别。",
       "body": [
-        "MCP Toolbox for Databases 是 Google 开源的数据库 Model Context Protocol（MCP）服务端与工具框架，把 AI Agent、IDE 与企业数据库之间的接入层做成统一代理。它同时承担两种角色：开发期作为即开即用的预置 MCP Server，一行命令即可让 Claude Code、Gemini CLI、Codex 等客户端连上数据库做表结构探索与查询；运行期则通过声明式 tools.yaml 把受控 SQL、语义检索和 NL2SQL 封装成参数化工具，并内置连接池、IAM 鉴权与 OpenTelemetry 可观测性。项目以 Go（94%）编写、Apache-2.0 许可，2024-06-07 创建，162 位贡献者，★17,024，提供 Python/JS-TS/Go/Java 四套 SDK，站内归属 PostgreSQL、MySQL、MariaDB、Oracle、SQL Server、ClickHouse 六库。",
-        "为什么本期选它：类别轮盘 8/13 转到连接/代理，而 mcp-toolbox 本周 +79 位列该类别增星第一（紧随其后的是同样走 MCP 路线的 bytebase/dbhub +65），同时为本刊补齐近四期的 AI 保底席位。传统连接/代理的明星是 PgBouncer、ProxySQL 这类面向应用的连接池与路由层，而最近几周增量最高的已全部变成「面向 AI Agent 的数据库接入代理」——连接池、鉴权、审计与限流正在被重新包装到 MCP 协议之上。仓库节奏很稳：7 天 15 次提交、90 天 248 次提交、90 天发版 9 次，最新 v1.18.0（11-20）新增了 PostgreSQL 备库复制状态与槽位巡检工具，在册安全通告为 0。",
+        "MCP Toolbox for Databases 是 Google 开源的数据库 MCP 服务端与工具框架，把 AI Agent、IDE 与企业数据库之间的接入层做成统一代理：开发期一行命令即可让 Claude Code、Gemini CLI 等客户端连库探索表结构与查询；运行期用声明式 tools.yaml 把受控 SQL、语义检索与 NL2SQL 封装成参数化工具，内置连接池、IAM 鉴权与 OpenTelemetry 观测。传统连接/代理的明星是 PgBouncer、ProxySQL 这类连接池与路由层，近期该类别增星最快的已清一色是面向 AI Agent 的 MCP 接入代理——连接池、鉴权与限流正被重新包装到 MCP 协议之上。",
         "适合谁：准备把内部数据库安全暴露给 AI 编程助手或生产级 Agent 的研发与平台团队；希望统一收口多库权限与观测、避免每个应用各自拼装数据库提示词的架构组。风险观察点：生产环境切忌把预置的通用 execute_sql 工具直接放给 Agent，务必切到 tools.yaml 参数化白名单模式并配最小权限只读账号；90 天 9 个小版本意味着工具定义和 SDK 仍在快速演进，升级前要回归配置文件兼容性；预置工具库对 Google Cloud 系（AlloyDB、BigQuery、Spanner）覆盖最深，自建异构数据库的高级工具齐备度参差不齐。"
       ]
     },
@@ -40,8 +35,7 @@
       "title": "单周 +308 星的 Rust 版 Postgres：pgrust 的高热度与冷现实",
       "summary": "兼容 Postgres 18.6 协议与 SQL 方言的 Rust 重写尝试：v0.4-beta 引入 Gravity JIT 引擎与线程并发，★6.3k、本周 +308，但单人维护、90 天仅 4 次公开提交。",
       "body": [
-        "pgrust 是一个瞄准「快速分析」的 PostgreSQL 兼容重写项目，主打线协议与 SQL 方言兼容 Postgres 18.6，让现有驱动、ORM 与 psql 无需修改即可直连。项目试图用 Rust 重构 Postgres 几块经典历史包袱：自研向量化推模式 JIT 查询引擎 Gravity（同时支持列存与普通行存，并将执行计划编译到 AArch64、x86-64 及浏览器 WebAssembly）、用线程模型替代多进程并发、并加入查询调度器与全局统一内存管理器以降低 OOM 宕机风险。仓库于 2026-04-20 创建，语言分布为 Rust 53% 与 C 39%，AGPL-3.0 许可，站内归属 PostgreSQL 与 ClickHouse 两库，目前 ★6,336。",
-        "为什么本期选它：单期国际主打，剔除冷却名单后，pgrust 以单周 +308 成为纯数据库内核赛道增量最猛的项目（全站未冷却前列除超级看板 supabase 外，就是它与 open-compute）。v0.4-beta（10-22）随 Gravity 引擎与「分析查询最高比 ClickHouse 快 3 倍」的宣传帖持续发酵，再加上官网提供浏览器 WASM 即点即试，在 Postgres 社区引发了极高讨论度。但把数据放到一块看就能看出明显反差：高星斜率的另一面，是公开仓库 1 位贡献者、7 天 1 次提交、90 天仅 4 次提交（90 天发版 3 次，v0.3 → v0.3.1 → v0.4-beta）的「大版本集中投放」形态——这正是选型观测最有价值的切面。",
+        "pgrust 是瞄准「快速分析」的 PostgreSQL 兼容重写：线协议与 SQL 方言兼容 Postgres 18.6，现有驱动、ORM 与 psql 无需修改即可直连。它用 Rust 重构 Postgres 的几块经典包袱——自研向量化 JIT 引擎 Gravity（支持列存与行存，执行计划可编译到 AArch64、x86-64 及浏览器 WebAssembly）、以线程模型替代多进程并发、加入查询调度器与全局统一内存管理器以降低 OOM 宕机风险；官网提供浏览器 WASM 即点即试，v0.4-beta 的宣传帖正在 Postgres 社区引发极高讨论度。",
         "适合谁：关注 Postgres 内核演进、JIT 向量化引擎与 Rust 数据库工程路线的内核开发者与架构师，适合在测试环境或浏览器沙箱跟踪体验。风险观察点：巴士因子为 1 且公开提交稀疏，工程透明度与长期维护保障尚未经受社区检验，离生产级数据库仍有很长距离；「比 ClickHouse 快 3 倍」属于作者单方测试口径，真实混载、并发锁与故障恢复必须独立压测；v0.4-beta 尚无稳定性承诺；AGPL-3.0 具备网络服务强传染性，云托管或闭源集成前必须过法务评审。"
       ]
     },
@@ -52,8 +46,7 @@
       "title": "五周三起鉴权通告：老牌分布式 SQLite 引擎 rqlite 急推 v10.8.1",
       "summary": "十二年老牌 SQLite+Raft 轻量分布式库（★18.0k）：10 月底至 11-24 连续披露 3 起权限边界漏洞，迭代极勤（90 天 27 版），11-28 已推至 v10.8.1。",
       "body": [
-        "rqlite 是基于 SQLite 与 Raft 一致性协议的轻量级分布式关系数据库，定位接近「带关系型建模能力的 etcd」：底层用 SQLite 做存储引擎，通过 Raft 在节点间复制状态机，对外提供简单的 HTTP API 与单命令 Docker 启动体验。项目始于 2014-08-23，至今已有十二年历史，以 Go（92%）编写、MIT 许可，64 位贡献者，★17,984，站内单归属 SQLite，类别落在内核/引擎。它的维护节奏在同类轻量引擎里堪称标杆：7 天 53 次提交、90 天 800 次提交，90 天内发布了 27 个版本。",
-        "为什么登上事件席：安全通告密集落地——rqlite 在册的全部 3 条 GitHub 安全通告都集中在近五周（10-20 至 11-24），且无一例外全部落在认证与权限隔离边界上。先是 10-20 披露高危通告 GHSA-j62w-8865-2h7x（查询接口允许 ATTACH DATABASE 越权访问宿主机任意 SQLite 文件，v10.6.3 修复），两天后 10-22 再曝严重级 critical 通告 GHSA-f4f3-px5g-gm4x（BACKUP_STREAM 鉴权失效可导致数据库泄露并打崩 rqlited，v10.6.4 修复）；本周 11-24 又新增中危通告 GHSA-rp9c-44g4-v8m3（仅持 join-read-only 凭据可经 Store.Join 驱逐投票节点，v10.7.5 修复）。官方响应速度很快，11-28 已连续推到 v10.8.1，但一个月内连出三道鉴权口子，给所有开启多角色访问的线上集群敲了警钟。",
+        "rqlite 是基于 SQLite 与 Raft 一致性协议的轻量级分布式关系数据库，定位接近「带关系型建模能力的 etcd」：底层用 SQLite 做存储引擎，通过 Raft 在节点间复制状态机，对外提供简单的 HTTP API 与单命令 Docker 启动。它在册的全部 3 条 GitHub 安全通告都落在近五周，且无一例外打在认证与权限隔离边界：10-20 高危 GHSA-j62w-8865-2h7x（查询接口允许 ATTACH DATABASE 越权访问宿主机任意 SQLite 文件，v10.6.3 修复）、10-22 严重 GHSA-f4f3-px5g-gm4x（BACKUP_STREAM 鉴权失效可致数据库泄露并打崩 rqlited，v10.6.4 修复）、11-24 中危 GHSA-rp9c-44g4-v8m3（仅持 join-read-only 凭据可经 Store.Join 驱逐投票节点，v10.7.5 修复）；官方响应极快，11-28 已连续推到 v10.8.1。",
         "适合谁：在边缘计算、中小规模服务或内部元数据存储场景中，需要比 MySQL/PG 更轻、又想要标准 SQL 与容错能力的运维与开发团队。风险观察点：凡在生产启用凭据分级或跨节点管理接口的集群，本周务必核对版本并升级至 v10.7.5 及以上（建议直接跟到 v10.8.1），切勿把节点 Raft/管理端口暴露在不可信网络；轻量数据库补齐企业级权限模型时最容易在边缘接口（备份流、加入集群、SQLite 扩展语句）留缝，网络层零信任隔离不能省；90 天 27 版的高频发布虽体现极强修复力，但也要求团队把常规滚动升级脚本化，避免版本长期滞后。"
       ]
     }
