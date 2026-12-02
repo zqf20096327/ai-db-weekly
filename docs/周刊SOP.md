@@ -81,8 +81,25 @@ collect 仓每晚采集（git 历史 = 快照档案）
    **check 全绿才继续**；warns 逐条分诊：冷却违规→换稿；AI 保底→补深读；
    sanity（收录数漂移 >5%）→ 核对快照锚点。
 5. **部署**：既有 gh-pages 构建部署通道（本步只改 `data/weekly.js`，走正常重建）。
+5.5 **公众号出稿**：`python -I build/weekly_mp.py 9`
+   产物 `weekly/mp/issue-009/`：article.md（贴稿通道一）+ article.html（全内联，浏览器全选复制贴微信编辑器）
+   + meta.json（标题/摘要/「阅读原文」URL）。编辑口吻走草稿 `issue-NNN.json` 的 `mp.note` 字段（可选）。
 6. **出刊后检查**：`/weekly/9/` 可访问、`archive.html` 列出新期、
    sitemap 含 `/weekly/9/`。
+
+## 公众号出稿（2026-12-02 用户裁定 D1/D2/D3）
+
+- **D1 目录**：`weekly/mp/issue-NNN/`（三件套 + 站点二维码资产 `weekly/mp/qr-site.png`）。
+- **D2 封面**：固定品牌图，发布时在公众号素材库手动选用（工具不上传封面）。
+- **D3 发布**：手动贴——微信无免费群发 API，自动化到「稿件就绪」为止。
+- **纪律**（`weekly_mp.py --selftest` 断言全绿才可用）：
+  数字唯一源 = weekly.js 冻结记录（逐 token 对账，反例必拦）；正文零 `<a>`
+  （外链不可点，项目名纯文本+站内搜提示）；HTML 全内联样式无 script/link（微信剥 class）；
+  标题 ≤64、摘要 ≤120、正文 ≤3,750（实测下限+缓冲，原 3,500 被冻结深读体量击穿后勘误）；
+  双渲染哨兵 = 公众号深读条目数与 dist 网页版 `<li>` 数对账。
+- **流程**：浏览器开 article.html → 全选正文复制 → 贴公众号编辑器；
+  标题/摘要从 meta.json 贴；「阅读原文」= meta.read_original（本期网页版）；
+  文末 CTA 卡二维码占位处插 `qr-site.png`（素材库一次上传长期用）。
 
 ## 断档恢复 / 审计复现
 
