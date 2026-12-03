@@ -12,97 +12,83 @@
 <p style="margin:0;font-size:14px;color:#0F766E;font-weight:bold;">数据库开源生态周刊 · 第 9 期</p>
 <p style="margin:4px 0 0;font-size:12px;color:#6B7280;">2026-12-01 · 国际 7 库 · 国产 10 库 · 每周更新</p>
 </section>
-<p style="margin:22px 0 10px;font-size:15px;font-weight:bold;color:#0F766E;border-left:3px solid #0F766E;padding-left:8px;">本期导读</p>
-<p style="margin:8px 0;font-size:15px;line-height:1.75;color:#1F2937;"><strong style="color:#0F766E;">看点</strong>　类别轮值到连接/代理，Google 开源的 mcp-toolbox 领跑全类；板块席给单周增星最猛的 Rust 重写 Postgres 项目 pgrust，详见深读。</p>
-<p style="margin:8px 0;font-size:15px;line-height:1.75;color:#1F2937;"><strong style="color:#0F766E;">风险</strong>　近 7 天新披露安全通告密集：rqlite 五周内连出第三起鉴权通告，详见事件席；nocodb、parse-server 等高频自部署项目亦有新披露，宜核对补丁线。</p>
 <section style="background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:12px 14px;margin:14px 0;">
 <p style="margin:0;font-size:14px;line-height:1.8;color:#374151;"><strong style="color:#0F766E;">主编按</strong>　工具层在变热，边界在变脆：当连接/代理类别的增星冠军从传统连接池换成 AI 代理，当 Rust 重写 Postgres 的一人项目拿下全站最猛增星，当十二年老牌引擎五周连出三起鉴权漏洞——本周的三个故事，都发生在「数据库与它的边界」上。</p>
 </section>
-<p style="margin:22px 0 10px;font-size:15px;font-weight:bold;color:#0F766E;border-left:3px solid #0F766E;padding-left:8px;">本期深读</p>
+<p style="margin:22px 0 10px;font-size:15px;font-weight:bold;color:#0F766E;border-left:3px solid #0F766E;padding-left:8px;">📖 本期深读</p>
 <section style="border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;margin:16px 0;">
 <p style="margin:0 0 6px;font-size:12px;color:#0F766E;">类别轮值 · 连接/代理</p>
 <p style="margin:0 0 2px;font-size:16px;font-weight:bold;color:#1F2937;line-height:1.5;">连接/代理进入 Agent 时代：Google 开源数据库工具箱 mcp-toolbox</p>
 <p style="margin:0 0 10px;font-size:12px;color:#6B7280;">googleapis/mcp-toolbox</p>
-<p style="margin:0 0 10px;font-size:12px;color:#6B7280;background:#F8FAFC;border-radius:6px;padding:6px 10px;">★17k · 周+79 · 7天提交 15 · 90天提交 248 · 贡献者 162 · 最新发版 v1.18.0 · 许可证 Apache-2.0 · 活跃度 53/100</p>
+<section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">Star</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">17k</p></section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">本周增星</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">+79</p></section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">7 天提交</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">15</p></section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">最新发版</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">v1.18.0</p></section></section>
 <p style="margin:12px 0 6px;font-size:13px;font-weight:bold;color:#0F766E;">📌 是什么</p>
-<p style="margin:0 0 6px;font-size:15px;line-height:1.8;color:#1F2937;">MCP Toolbox for Databases 是 Google 开源的数据库 MCP 服务端与工具框架，把 AI Agent、IDE 与企业数据库之间的接入层做成统一代理：开发期一行命令即可让 Claude Code、Gemini CLI 等客户端连库探索表结构与查询；运行期用声明式 tools.yaml 把受控 SQL、语义检索与 NL2SQL 封装成参数化工具，内置连接池、IAM 鉴权与 OpenTelemetry 观测。传统连接/代理的明星是 PgBouncer、ProxySQL 这类连接池与路由层，近期该类别增星最快的已清一色是面向 AI Agent 的 MCP 接入代理——连接池、鉴权与限流正被重新包装到 MCP 协议之上。</p>
-<p style="margin:10px 0 6px;font-size:13px;font-weight:bold;color:#0F766E;">👥 适合谁</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 准备把内部数据库安全暴露给 AI 编程助手或生产级 Agent 的研发与平台团队</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 希望统一收口多库权限与观测、避免每个应用各自拼装数据库提示词的架构组</p>
-<p style="margin:10px 0 6px;font-size:13px;font-weight:bold;color:#0F766E;">⚠ 风险观察点</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 生产环境切忌把预置的通用 execute_sql 工具直接放给 Agent，务必切到 tools.yaml 参数化白名单模式并配最小权限只读账号</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 90 天 9 个小版本意味着工具定义和 SDK 仍在快速演进，升级前要回归配置文件兼容性</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 预置工具库对 Google Cloud 系（AlloyDB、BigQuery、Spanner）覆盖最深，自建异构数据库的高级工具齐备度参差不齐</p>
+<p style="margin:0 0 6px;font-size:15px;line-height:1.85;color:#1F2937;">MCP Toolbox for Databases 是 Google 开源的数据库 MCP 服务端与工具框架，把 AI Agent、IDE 与企业数据库之间的接入层做成统一代理：开发期一行命令即可让 Claude Code、Gemini CLI 等客户端连库探索表结构与查询；运行期用声明式 tools.yaml 把受控 SQL、语义检索与 NL2SQL 封装成参数化工具，内置连接池、IAM 鉴权与 OpenTelemetry 观测。传统连接/代理的明星是 PgBouncer、ProxySQL 这类连接池与路由层，近期该类别增星最快的已清一色是面向 AI Agent 的 MCP 接入代理——连接池、鉴权与限流正被重新包装到 MCP 协议之上。</p>
+<section style="background:#ECF5F4;border-left:3px solid #0F766E;border-radius:0 8px 8px 0;padding:9px 12px;margin:12px 0 0;">
+<p style="margin:0 0 5px;font-size:13px;font-weight:bold;color:#0F766E;">👥 适合谁</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 准备把内部数据库安全暴露给 AI 编程助手或生产级 Agent 的研发与平台团队</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 希望统一收口多库权限与观测、避免每个应用各自拼装数据库提示词的架构组</p>
+</section>
+<section style="background:#FFF7ED;border-left:3px solid #F59E0B;border-radius:0 8px 8px 0;padding:9px 12px;margin:12px 0 0;">
+<p style="margin:0 0 5px;font-size:13px;font-weight:bold;color:#F59E0B;">⚠ 风险观察点</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 生产环境切忌把预置的通用 execute_sql 工具直接放给 Agent，务必切到 tools.yaml 参数化白名单模式并配最小权限只读账号</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 90 天 9 个小版本意味着工具定义和 SDK 仍在快速演进，升级前要回归配置文件兼容性</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 预置工具库对 Google Cloud 系（AlloyDB、BigQuery、Spanner）覆盖最深，自建异构数据库的高级工具齐备度参差不齐</p>
+</section>
 <p style="margin:10px 0 0;font-size:12px;color:#6B7280;">→ 完整档案与信号面板：站内搜「mcp-toolbox」</p>
 </section>
 <section style="border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;margin:16px 0;">
 <p style="margin:0 0 6px;font-size:12px;color:#0F766E;">板块主打 · 国际</p>
 <p style="margin:0 0 2px;font-size:16px;font-weight:bold;color:#1F2937;line-height:1.5;">单周 +308 星的 Rust 版 Postgres：pgrust 的高热度与冷现实</p>
 <p style="margin:0 0 10px;font-size:12px;color:#6B7280;">malisper/pgrust</p>
-<p style="margin:0 0 10px;font-size:12px;color:#6B7280;background:#F8FAFC;border-radius:6px;padding:6px 10px;">★6.3k · 周+308 · 7天提交 1 · 90天提交 4 · 贡献者 1 · 最新发版 v0.4-beta · 许可证 AGPL-3.0 · 活跃度 2/100</p>
+<section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">Star</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">6.3k</p></section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">本周增星</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">+308</p></section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">7 天提交</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">1</p></section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">最新发版</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">v0.4-beta</p></section></section>
 <p style="margin:12px 0 6px;font-size:13px;font-weight:bold;color:#0F766E;">📌 是什么</p>
-<p style="margin:0 0 6px;font-size:15px;line-height:1.8;color:#1F2937;">pgrust 是瞄准「快速分析」的 PostgreSQL 兼容重写：线协议与 SQL 方言兼容 Postgres 18.6，现有驱动、ORM 与 psql 无需修改即可直连。它用 Rust 重构 Postgres 的几块经典包袱——自研向量化 JIT 引擎 Gravity（支持列存与行存，执行计划可编译到 AArch64、x86-64 及浏览器 WebAssembly）、以线程模型替代多进程并发、加入查询调度器与全局统一内存管理器以降低 OOM 宕机风险；官网提供浏览器 WASM 即点即试，v0.4-beta 的宣传帖正在 Postgres 社区引发极高讨论度。</p>
-<p style="margin:10px 0 6px;font-size:13px;font-weight:bold;color:#0F766E;">👥 适合谁</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 关注 Postgres 内核演进、JIT 向量化引擎与 Rust 数据库工程路线的内核开发者与架构师，适合在测试环境或浏览器沙箱跟踪体验</p>
-<p style="margin:10px 0 6px;font-size:13px;font-weight:bold;color:#0F766E;">⚠ 风险观察点</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 巴士因子为 1 且公开提交稀疏，工程透明度与长期维护保障尚未经受社区检验，离生产级数据库仍有很长距离</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 「比 ClickHouse 快 3 倍」属于作者单方测试口径，真实混载、并发锁与故障恢复必须独立压测</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· v0.4-beta 尚无稳定性承诺</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· AGPL-3.0 具备网络服务强传染性，云托管或闭源集成前必须过法务评审</p>
+<p style="margin:0 0 6px;font-size:15px;line-height:1.85;color:#1F2937;">pgrust 是瞄准「快速分析」的 PostgreSQL 兼容重写：线协议与 SQL 方言兼容 Postgres 18.6，现有驱动、ORM 与 psql 无需修改即可直连。它用 Rust 重构 Postgres 的几块经典包袱——自研向量化 JIT 引擎 Gravity（支持列存与行存，执行计划可编译到 AArch64、x86-64 及浏览器 WebAssembly）、以线程模型替代多进程并发、加入查询调度器与全局统一内存管理器以降低 OOM 宕机风险；官网提供浏览器 WASM 即点即试，v0.4-beta 的宣传帖正在 Postgres 社区引发极高讨论度。</p>
+<section style="background:#ECF5F4;border-left:3px solid #0F766E;border-radius:0 8px 8px 0;padding:9px 12px;margin:12px 0 0;">
+<p style="margin:0 0 5px;font-size:13px;font-weight:bold;color:#0F766E;">👥 适合谁</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 关注 Postgres 内核演进、JIT 向量化引擎与 Rust 数据库工程路线的内核开发者与架构师，适合在测试环境或浏览器沙箱跟踪体验</p>
+</section>
+<section style="background:#FFF7ED;border-left:3px solid #F59E0B;border-radius:0 8px 8px 0;padding:9px 12px;margin:12px 0 0;">
+<p style="margin:0 0 5px;font-size:13px;font-weight:bold;color:#F59E0B;">⚠ 风险观察点</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 巴士因子为 1 且公开提交稀疏，工程透明度与长期维护保障尚未经受社区检验，离生产级数据库仍有很长距离</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 「比 ClickHouse 快 3 倍」属于作者单方测试口径，真实混载、并发锁与故障恢复必须独立压测</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· v0.4-beta 尚无稳定性承诺</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· AGPL-3.0 具备网络服务强传染性，云托管或闭源集成前必须过法务评审</p>
+</section>
 <p style="margin:10px 0 0;font-size:12px;color:#6B7280;">→ 完整档案与信号面板：站内搜「pgrust」</p>
 </section>
 <section style="border:1px solid #E5E7EB;border-radius:10px;padding:14px 16px;margin:16px 0;">
 <p style="margin:0 0 6px;font-size:12px;color:#0F766E;">事件 · 安全通告</p>
 <p style="margin:0 0 2px;font-size:16px;font-weight:bold;color:#1F2937;line-height:1.5;">五周三起鉴权通告：老牌分布式 SQLite 引擎 rqlite 急推 v10.8.1</p>
 <p style="margin:0 0 10px;font-size:12px;color:#6B7280;">rqlite/rqlite</p>
-<p style="margin:0 0 10px;font-size:12px;color:#6B7280;background:#F8FAFC;border-radius:6px;padding:6px 10px;">★18k · 周+17 · 7天提交 53 · 90天提交 800 · 贡献者 64 · 最新发版 v10.8.1 · 许可证 MIT · 活跃度 100/100</p>
+<section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">Star</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">18k</p></section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">本周增星</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">+17</p></section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">7 天提交</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">53</p></section><section style="display:inline-block;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;"><p style="margin:0;font-size:11px;color:#6B7280;">最新发版</p><p style="margin:0;font-size:15px;font-weight:bold;color:#0F766E;">v10.8.1</p></section></section>
 <p style="margin:12px 0 6px;font-size:13px;font-weight:bold;color:#0F766E;">📌 是什么</p>
-<p style="margin:0 0 6px;font-size:15px;line-height:1.8;color:#1F2937;">rqlite 是基于 SQLite 与 Raft 一致性协议的轻量级分布式关系数据库，定位接近「带关系型建模能力的 etcd」：底层用 SQLite 做存储引擎，通过 Raft 在节点间复制状态机，对外提供简单的 HTTP API 与单命令 Docker 启动。它在册的全部 3 条 GitHub 安全通告都落在近五周，且无一例外打在认证与权限隔离边界：10-20 高危 GHSA-j62w-8865-2h7x（查询接口允许 ATTACH DATABASE 越权访问宿主机任意 SQLite 文件，v10.6.3 修复）、10-22 严重 GHSA-f4f3-px5g-gm4x（BACKUP_STREAM 鉴权失效可致数据库泄露并打崩 rqlited，v10.6.4 修复）、11-24 中危 GHSA-rp9c-44g4-v8m3（仅持 join-read-only 凭据可经 Store.Join 驱逐投票节点，v10.7.5 修复）；官方响应极快，11-28 已连续推到 v10.8.1。</p>
-<p style="margin:10px 0 6px;font-size:13px;font-weight:bold;color:#0F766E;">👥 适合谁</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 在边缘计算、中小规模服务或内部元数据存储场景中，需要比 MySQL/PG 更轻、又想要标准 SQL 与容错能力的运维与开发团队</p>
-<p style="margin:10px 0 6px;font-size:13px;font-weight:bold;color:#0F766E;">⚠ 风险观察点</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 凡在生产启用凭据分级或跨节点管理接口的集群，本周务必核对版本并升级至 v10.7.5 及以上（建议直接跟到 v10.8.1），切勿把节点 Raft/管理端口暴露在不可信网络</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 轻量数据库补齐企业级权限模型时最容易在边缘接口（备份流、加入集群、SQLite 扩展语句）留缝，网络层零信任隔离不能省</p>
-<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:#1F2937;">· 90 天 27 版的高频发布虽体现极强修复力，但也要求团队把常规滚动升级脚本化，避免版本长期滞后</p>
+<p style="margin:0 0 6px;font-size:15px;line-height:1.85;color:#1F2937;">rqlite 是基于 SQLite 与 Raft 一致性协议的轻量级分布式关系数据库，定位接近「带关系型建模能力的 etcd」：底层用 SQLite 做存储引擎，通过 Raft 在节点间复制状态机，对外提供简单的 HTTP API 与单命令 Docker 启动。它在册的全部 3 条 GitHub 安全通告都落在近五周，且无一例外打在认证与权限隔离边界：10-20 高危 GHSA-j62w-8865-2h7x（查询接口允许 ATTACH DATABASE 越权访问宿主机任意 SQLite 文件，v10.6.3 修复）、10-22 严重 GHSA-f4f3-px5g-gm4x（BACKUP_STREAM 鉴权失效可致数据库泄露并打崩 rqlited，v10.6.4 修复）、11-24 中危 GHSA-rp9c-44g4-v8m3（仅持 join-read-only 凭据可经 Store.Join 驱逐投票节点，v10.7.5 修复）；官方响应极快，11-28 已连续推到 v10.8.1。</p>
+<section style="background:#ECF5F4;border-left:3px solid #0F766E;border-radius:0 8px 8px 0;padding:9px 12px;margin:12px 0 0;">
+<p style="margin:0 0 5px;font-size:13px;font-weight:bold;color:#0F766E;">👥 适合谁</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 在边缘计算、中小规模服务或内部元数据存储场景中，需要比 MySQL/PG 更轻、又想要标准 SQL 与容错能力的运维与开发团队</p>
+</section>
+<section style="background:#FFF7ED;border-left:3px solid #F59E0B;border-radius:0 8px 8px 0;padding:9px 12px;margin:12px 0 0;">
+<p style="margin:0 0 5px;font-size:13px;font-weight:bold;color:#F59E0B;">⚠ 风险观察点</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 凡在生产启用凭据分级或跨节点管理接口的集群，本周务必核对版本并升级至 v10.7.5 及以上（建议直接跟到 v10.8.1），切勿把节点 Raft/管理端口暴露在不可信网络</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 轻量数据库补齐企业级权限模型时最容易在边缘接口（备份流、加入集群、SQLite 扩展语句）留缝，网络层零信任隔离不能省</p>
+<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:#1F2937;">· 90 天 27 版的高频发布虽体现极强修复力，但也要求团队把常规滚动升级脚本化，避免版本长期滞后</p>
+</section>
 <p style="margin:10px 0 0;font-size:12px;color:#6B7280;">→ 完整档案与信号面板：站内搜「rqlite」</p>
 </section>
-<p style="margin:22px 0 10px;font-size:15px;font-weight:bold;color:#0F766E;border-left:3px solid #0F766E;padding-left:8px;">一句话情报</p>
-<p style="margin:0 0 8px;font-size:14.5px;line-height:1.75;color:#1F2937;">· thedotmack/claude-mem 本周 +1640 星，全站第一（现 ★121k）</p>
-<p style="margin:0 0 8px;font-size:14.5px;line-height:1.75;color:#1F2937;">· 内核发版：ClickHouse/ClickHouse 发布 v26.11.6.4-stable（2026-11-30）</p>
-<p style="margin:0 0 8px;font-size:14.5px;line-height:1.75;color:#1F2937;">· ibrahim317/cursor-chat-transfer（★90）已标记归档，选型避开</p>
-<p style="margin:22px 0 10px;font-size:15px;font-weight:bold;color:#0F766E;border-left:3px solid #0F766E;padding-left:8px;">⚡ 本周速览</p>
-<p style="margin:14px 0 6px;font-size:13.5px;font-weight:bold;color:#1F2937;">🔴 风险预警<span style="font-weight:normal;color:#6B7280;">｜本周新披露 11 起 · 停维/归档 243</span></p>
-<table style="width:100%;border-collapse:collapse;font-size:13px;">
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">nocodb</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">高危 · ★66k</td></tr>
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">teable</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">高危 · ★22k</td></tr>
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">parse-server</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">严重 · ★21k</td></tr>
-</table>
-<p style="margin:14px 0 6px;font-size:13.5px;font-weight:bold;color:#1F2937;">📦 版本动态<span style="font-weight:normal;color:#6B7280;">｜近 7 天发版 · 官方优先</span></p>
-<table style="width:100%;border-collapse:collapse;font-size:13px;">
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">ClickHouse</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">官方 · v26.11.6.4-stable · ★51k</td></tr>
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">opengrok</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">官方 · 1.15.0 · ★5.0k</td></tr>
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">seekdb</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">官方 · v1.4.1 · ★3.3k</td></tr>
-</table>
-<p style="margin:14px 0 6px;font-size:13.5px;font-weight:bold;color:#1F2937;">📈 增星榜<span style="font-weight:normal;color:#6B7280;">｜本周 · 全站总榜 · 基线 1124→1201</span></p>
-<table style="width:100%;border-collapse:collapse;font-size:13px;">
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">claude-mem</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">+1640 · ★121k</td></tr>
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">dbx</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">+761 · ★32k</td></tr>
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">open-compute</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">+494 · ★4.6k</td></tr>
-</table>
-<p style="margin:14px 0 6px;font-size:13.5px;font-weight:bold;color:#1F2937;">🌱 新项目<span style="font-weight:normal;color:#6B7280;">｜创建 ≤45 天 · 已归属</span></p>
-<table style="width:100%;border-collapse:collapse;font-size:13px;">
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">logs-benchmark</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">★15 · 测试/质量 · 2026-10-26</td></tr>
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">sqlite-clone</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">★5 · 内核/引擎 · 2026-10-25</td></tr>
-<tr><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#1F2937;font-weight:600;white-space:nowrap;">alembic-head-fixer</td><td style="border-bottom:1px solid #E5E7EB;padding:6px 8px;color:#6B7280;text-align:right;">★4 · 迁移 · 2026-10-19</td></tr>
-</table>
-<section style="background:#ECF5F4;border-radius:10px;padding:16px;margin:22px 0;">
-<p style="margin:0 0 8px;font-size:15px;font-weight:bold;color:#0F766E;">🌐 想看更多数据库项目档案？</p>
-<p style="margin:0 0 5px;font-size:14px;line-height:1.75;color:#1F2937;">· 11,993 个项目档案 · 17 库生态 · 每周更新</p>
-<p style="margin:0 0 5px;font-size:14px;line-height:1.75;color:#1F2937;">· 按类目 / 数据库 / 能力筛选，快速定位你要的工具</p>
-<p style="margin:0 0 5px;font-size:14px;line-height:1.75;color:#1F2937;">· 项目对比 12 维并排；星趋势 / 安全通告 / 停维预警每周快照可回溯</p>
-<p style="margin:10px 0 0;font-size:14.5px;font-weight:bold;color:#0F766E;word-break:break-all;">https://zqf20096327.github.io/ai-db-weekly/</p>
-<p style="margin:6px 0 0;font-size:12px;color:#6B7280;">复制到浏览器打开；「阅读原文」直达本期网页版</p>
-<p style="margin:12px 0 0;font-size:12px;color:#6B7280;border:1px dashed #0F766E;border-radius:6px;padding:14px;text-align:center;">（此处插入站点二维码图：weekly/mp/qr-site.png）</p>
+<section style="background:#0F766E;border-radius:12px;padding:18px 16px;margin:24px 0 0;text-align:center;">
+<p style="margin:0;font-size:17px;font-weight:bold;color:#FFFFFF;">🌐 数据库开源生态观测站</p>
+<p style="margin:10px 0 0;"><span style="display:inline-block;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px;margin:0 3px;font-size:12px;color:#FFFFFF;">11,993 个项目档案</span><span style="display:inline-block;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px;margin:0 3px;font-size:12px;color:#FFFFFF;">17 库生态</span><span style="display:inline-block;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px;margin:0 3px;font-size:12px;color:#FFFFFF;">每周更新</span></p>
+<section style="margin:12px 0 0;background:rgba(255,255,255,.10);border-radius:8px;padding:10px 12px;text-align:left;">
+<p style="margin:0 0 4px;font-size:13.5px;line-height:1.7;color:rgba(255,255,255,.92);">· 按类目 / 数据库 / 能力筛选，快速定位你要的工具</p>
+<p style="margin:0 0 4px;font-size:13.5px;line-height:1.7;color:rgba(255,255,255,.92);">· 项目对比 12 维并排；星趋势 / 安全通告 / 停维预警每周快照可回溯</p>
+</section>
+<p style="margin:14px 0 2px;font-size:15px;font-weight:bold;color:#FFFFFF;word-break:break-all;">https://zqf20096327.github.io/ai-db-weekly/</p>
+<p style="margin:0;font-size:12px;color:rgba(255,255,255,.75);">复制到浏览器打开 · 「阅读原文」直达本期网页版</p>
+<section style="margin:14px 0 0;background:#FFFFFF;border-radius:10px;padding:12px;">
+<p style="margin:0;font-size:12px;color:#6B7280;">长按识别二维码 · 直达观测站</p>
+<p style="margin:8px 0 2px;font-size:36px;letter-spacing:6px;color:#0F766E;border:1px dashed #0F766E;border-radius:8px;padding:14px 0;">▦ ▣ ▦</p>
+<p style="margin:2px 0 0;font-size:11px;color:#6B7280;">（占位：贴稿时插入 weekly/mp/qr-site.png）</p>
+</section>
 </section>
 <p style="margin:18px 0 0;font-size:12px;color:#6B7280;line-height:1.7;">数据冻结于第 9 期（快照 20261201）：文中数字为发刊时点读数，项目最新状态以站内档案为准；选型有风险，采用前请以官方仓库与安全通告为准。</p>
 </section>

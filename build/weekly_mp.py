@@ -4,9 +4,9 @@
 用户裁定 2026-12-02（D1/D2/D3）：输出目录 weekly/mp/issue-NNN/；封面=固定品牌图（公众号素材库手动选用）；
 发布=手动贴（微信无免费群发 API，自动化到「稿件就绪」为止）。
 
-九版块：①meta(标题/摘要 -> meta.json) ②身份条 ③本期导读(lede 逐字) ④主编按(草稿 mp.note 可选覆盖)
-⑤深读三篇(是什么/适合谁/风险条目化 + panel 信号行) ⑥一句话情报 ⑦速览四表(各 top3)
-⑧文末 CTA 卡(站点推广) ⑨尾注(冻结口径+免责)。「阅读原文」=本期网页版。
+五版块（12-03 用户令「砍导读/情报/速览，只要深读」）：①meta(标题/摘要 -> meta.json)
+②身份条 ③主编按(草稿 mp.note 可选覆盖，开篇钩子) ④深读三篇(芯片+是什么/适合谁/风险条目化)
+⑤CTA 卡(品牌深色卡推广站点) + 尾注(冻结口径+免责)。「阅读原文」=本期网页版。
 
 纪律（与网页版同源同规矩）：
   - 数字唯一源 = data/weekly.js 冻结记录（panel/速览/情报/总数逐字取自记录，selftest 逐 token 对账）；
@@ -43,7 +43,6 @@ FONT = '-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI","Microsoft YaH
 SLOGAN = "国际 7 库 · 国产 10 库 · 每周更新"
 SITE_URL = "https://zqf20096327.github.io/ai-db-weekly/"
 DIG_WHITELIST = {"7", "10", "17", "12"}         # 口径常量：库数口号 + 对比 12 维（非 weekly.js 派生）
-GLANCE = [("risk", "🔴 风险预警"), ("rel", "📦 版本动态"), ("gain", "📈 增星榜"), ("newb", "🌱 新项目")]
 
 
 def esc(s):
@@ -83,13 +82,20 @@ def _idbar(rec):
     return md, html_
 
 
+LEDE_STYLE = {"看点": (BRAND, BRAND_SOFT, "🟢"), "风险": ("#DC2626", "#FEF2F2", "🔴")}
+RISK_COL, RISK_BG = "#F59E0B", "#FFF7ED"      # 风险盒=琥珀（警示惯例）；青绿留作品牌与正向
+
+
 def _lede(rec):
     mds, hs = [], []
     for lab, txt in rec.get("lede") or []:
         plain = strip_tags(txt).strip()
         mds.append(f"**{lab}**｜{plain}\n")
-        hs.append(f'<p style="margin:8px 0;font-size:15px;line-height:1.75;color:{INK};">'
-                  f'<strong style="color:{BRAND};">{esc(lab)}</strong>　{esc(plain)}</p>\n')
+        col, bg, emoji = LEDE_STYLE.get(lab, (BRAND, BG, ""))
+        hs.append(f'<section style="background:{bg};border-left:3px solid {col};'
+                   f'border-radius:0 8px 8px 0;padding:10px 12px;margin:0 0 10px;">\n'
+                   f'<p style="margin:0;font-size:15px;line-height:1.8;color:{INK};">'
+                   f'<strong style="color:{col};">{emoji} {esc(lab)}</strong>　{esc(plain)}</p>\n</section>\n')
     return "".join(mds), "".join(hs)
 
 
@@ -113,6 +119,20 @@ def _panel_line(panel):
     return " · ".join(parts)
 
 
+def _chips(panel):
+    """深读数字芯片（公众号版面）：4 枚关键数字大字上卡——大数字才值得占视觉；
+    许可证/活跃度等次要信号留在网页版 panel 8 格，公众号不重复。"""
+    d = dict(panel or [])
+    picks = [("Star", d.get("Star")), ("本周增星", d.get("本周增星")),
+             ("7 天提交", d.get("7天提交")), ("最新发版", d.get("最新发版"))]
+    chips = [f'<section style="display:inline-block;background:{BG};border:1px solid {LINE};'
+             f'border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;">'
+             f'<p style="margin:0;font-size:11px;color:{SUB};">{esc(k)}</p>'
+             f'<p style="margin:0;font-size:15px;font-weight:bold;color:{BRAND};">{esc(str(v))}</p>'
+             f'</section>' for k, v in picks if v]
+    return ("<section>" + "".join(chips) + "</section>\n") if chips else ""
+
+
 def _deep_card(a):
     fn = a.get("fn") or ""
     body = a.get("body") or []
@@ -131,17 +151,21 @@ def _deep_card(a):
          f'<p style="margin:0 0 2px;font-size:16px;font-weight:bold;color:{INK};line-height:1.5;">{esc(a.get("title") or "")}</p>\n',
          f'<p style="margin:0 0 10px;font-size:12px;color:{SUB};">{esc(fn)}</p>\n']
     sig = _panel_line(a.get("panel"))
+    chips = _chips(a.get("panel"))
     if sig:
-        md.append(f"> {sig}\n")
-        h.append(f'<p style="margin:0 0 10px;font-size:12px;color:{SUB};background:{BG};'
-                 f'border-radius:6px;padding:6px 10px;">{esc(sig)}</p>\n')
+        md.append(f"> {sig}\n")                       # md 审稿通道保全文（含许可/活跃度）
+    if chips:
+        h.append(chips)                               # html 读感通道只上 4 枚关键数字
 
-    def block(md_label, items, first=False):
+    def box(md_label, items, col, bg, txt_col=None):
+        """条目块装盒（公众号版面）：适合谁=青绿盒、风险=琥珀盒——色即语义。"""
         m = f"**{md_label}**\n" + "".join(f"- {t}\n" for t in items)
-        hl = (f'<p style="margin:{"10px" if not first else "12px"} 0 6px;font-size:13px;font-weight:bold;color:{BRAND};">'
-              f'{md_label}</p>\n')
-        hl += "".join(f'<p style="margin:0 0 6px;font-size:14px;line-height:1.75;color:{INK};">· {esc(t)}</p>\n'
+        hl = (f'<section style="background:{bg};border-left:3px solid {col};'
+              f'border-radius:0 8px 8px 0;padding:9px 12px;margin:12px 0 0;">\n'
+              f'<p style="margin:0 0 5px;font-size:13px;font-weight:bold;color:{col};">{md_label}</p>\n')
+        hl += "".join(f'<p style="margin:0 0 5px;font-size:14px;line-height:1.7;color:{txt_col or INK};">· {esc(t)}</p>\n'
                       for t in items)
+        hl += "</section>\n"
         return m, hl
 
     m_whats = []
@@ -153,15 +177,15 @@ def _deep_card(a):
             h_whats.append(f'<p style="margin:12px 0 6px;font-size:13px;font-weight:bold;color:{BRAND};">{lab}</p>\n')
         else:
             m_whats.append(f"{p}\n")
-        h_whats.append(f'<p style="margin:0 0 6px;font-size:15px;line-height:1.8;color:{INK};">{esc(p)}</p>\n')
+        h_whats.append(f'<p style="margin:0 0 6px;font-size:15px;line-height:1.85;color:{INK};">{esc(p)}</p>\n')
     md += m_whats
     h += h_whats
     if who is not None:
-        mw, hw = block("👥 适合谁", who)
+        mw, hw = box("👥 适合谁", who, BRAND, BRAND_SOFT)
         md.append(mw)
         h.append(hw)
     if risks is not None:
-        mr, hr = block("⚠ 风险观察点", risks)
+        mr, hr = box("⚠ 风险观察点", risks, RISK_COL, RISK_BG)
         md.append(mr)
         h.append(hr)
     tail = f"→ 完整档案与信号面板：站内搜「{fn.split('/')[-1]}」"
@@ -170,77 +194,39 @@ def _deep_card(a):
     return "".join(md), "".join(h)
 
 
-def _onelines(rec):
-    items = [strip_tags(t).strip() for t in rec.get("onelines") or []]
-    md = "".join(f"- {t}\n" for t in items)
-    h = "".join(f'<p style="margin:0 0 8px;font-size:14.5px;line-height:1.75;color:{INK};">· {esc(t)}</p>\n'
-                for t in items)
-    return md, h
-
-
-def _glance(rec):
-    g = rec.get("glance") or {}
-    mds, hs = [], []
-    for key, name in GLANCE:
-        blk = g.get(key) or {}
-        rows = (blk.get("rows") or [])[:3]           # 公众号各卡 top3（砍单约定，速览全文在网页版）
-        if not rows:
-            continue
-        hint = strip_tags(blk.get("hint") or "").strip()
-        mds.append(f"**{name}**" + (f"｜{hint}\n" if hint else "\n"))
-        mds.append("| 项目 | 信号 |\n|---|---|\n")
-        hs.append(f'<p style="margin:14px 0 6px;font-size:13.5px;font-weight:bold;color:{INK};">'
-                  f'{name}' + (f'<span style="font-weight:normal;color:{SUB};">｜{esc(hint)}</span>' if hint else "")
-                  + '</p>\n'
-                  f'<table style="width:100%;border-collapse:collapse;font-size:13px;">\n')
-        for r in rows:
-            # fn 缩写（=网页导读 short() 同惯例）；日期不重复——卡 hint 的「本周/近 7 天」已隐含
-            fn = (r.get("fn") or "").split("/")[-1]
-            sig = _glance_sig(key, r)
-            mds.append(f"| {fn} | {sig} |\n")
-            hs.append(f'<tr><td style="border-bottom:1px solid {LINE};padding:6px 8px;color:{INK};'
-                      f'font-weight:600;white-space:nowrap;">{esc(fn)}</td>'
-                      f'<td style="border-bottom:1px solid {LINE};padding:6px 8px;color:{SUB};text-align:right;">'
-                      f'{esc(sig)}</td></tr>\n')
-        hs.append("</table>\n")
-    return "".join(mds), "".join(hs)
-
-
-def _glance_sig(key, r):
-    """速览信号串（公众号压缩版）：级别/版本/增量在前列，日期全部让位给卡 hint。"""
-    chip = strip_tags(r.get("chip") or "").strip()
-    meta = strip_tags(r.get("meta") or "").strip()
-    star = re.search(r"★[\d.,k]+", meta)
-    if key == "risk":
-        return f"{chip} · ★{star.group(0)[1:]}" if star else chip
-    if key == "rel":
-        ver = re.match(r"[\s\S]*?(v?[\d][\w.\-]*)", meta)      # 版本号次之
-        off = "官方" if ("官方" in meta or chip == "官方") else ""
-        parts = [p for p in (off, chip if chip != "官方" else "",
-                             (ver.group(1) if ver else ""), star.group(0) if star else "") if p]
-        return " · ".join(parts)
-    if key == "gain":
-        g7 = re.search(r"\+\d+", meta)
-        return f"{g7.group(0)} · {star.group(0)}" if g7 and star else meta
-    return meta                                                # newb：★15 · 类目 · 创建日（原样最短）
-
-
 def _cta(rec):
+    """CTA 推广卡（12-03 用户令「美化」）：品牌深色卡=全刊唯一深底色块（收尾压轴），
+    三枚白透芯片 + 大字 URL + 白底二维码位。数字仍取 rec.total（数字对账照管）。"""
     total = f"{rec.get('total', 0):,}"
-    bullets = [f"{total} 个项目档案 · 17 库生态 · 每周更新",
-               "按类目 / 数据库 / 能力筛选，快速定位你要的工具",
-               "项目对比 12 维并排；星趋势 / 安全通告 / 停维预警每周快照可回溯"]
-    md = "---\n**想看更多数据库项目档案？**\n\n" + "".join(f"- {b}\n" for b in bullets)
-    md += f"**{SITE_URL}**\n\n（复制到浏览器打开；文末「阅读原文」直达本期网页版）\n"
-    h = (f'<section style="background:{BRAND_SOFT};border-radius:10px;padding:16px;margin:22px 0;">\n'
-         f'<p style="margin:0 0 8px;font-size:15px;font-weight:bold;color:{BRAND};">🌐 想看更多数据库项目档案？</p>\n')
-    for b in bullets:
-        h += (f'<p style="margin:0 0 5px;font-size:14px;line-height:1.75;color:{INK};">· {esc(b)}</p>\n')
-    h += (f'<p style="margin:10px 0 0;font-size:14.5px;font-weight:bold;color:{BRAND};word-break:break-all;">'
-          f'{esc(SITE_URL)}</p>\n'
-          f'<p style="margin:6px 0 0;font-size:12px;color:{SUB};">复制到浏览器打开；「阅读原文」直达本期网页版</p>\n'
-          f'<p style="margin:12px 0 0;font-size:12px;color:{SUB};border:1px dashed {BRAND};border-radius:6px;'
-          f'padding:14px;text-align:center;">（此处插入站点二维码图：weekly/mp/qr-site.png）</p>\n</section>\n')
+    feats = [f"{total} 个项目档案", "17 库生态", "每周更新"]
+    lines = ["按类目 / 数据库 / 能力筛选，快速定位你要的工具",
+             "项目对比 12 维并排；星趋势 / 安全通告 / 停维预警每周快照可回溯"]
+    md = "---\n**🌐 数据库开源生态观测站**\n\n" + "｜".join(feats) + "\n"
+    md += "".join(f"- {b}\n" for b in lines)
+    md += f"**{SITE_URL}**\n\n（复制到浏览器打开；「阅读原文」直达本期网页版）\n"
+    h = (f'<section style="background:{BRAND};border-radius:12px;padding:18px 16px;margin:24px 0 0;'
+         f'text-align:center;">\n'
+         f'<p style="margin:0;font-size:17px;font-weight:bold;color:#FFFFFF;">🌐 数据库开源生态观测站</p>\n'
+         f'<p style="margin:10px 0 0;">'
+         + "".join(f'<span style="display:inline-block;background:rgba(255,255,255,.14);'
+                   f'border-radius:999px;padding:4px 12px;margin:0 3px;font-size:12px;color:#FFFFFF;">'
+                   f'{esc(f)}</span>' for f in feats)
+         + '</p>\n'
+         f'<section style="margin:12px 0 0;background:rgba(255,255,255,.10);border-radius:8px;'
+         f'padding:10px 12px;text-align:left;">\n')
+    for b in lines:
+        h += (f'<p style="margin:0 0 4px;font-size:13.5px;line-height:1.7;color:rgba(255,255,255,.92);">'
+              f'· {esc(b)}</p>\n')
+    h += (f'</section>\n'
+          f'<p style="margin:14px 0 2px;font-size:15px;font-weight:bold;color:#FFFFFF;'
+          f'word-break:break-all;">{esc(SITE_URL)}</p>\n'
+          f'<p style="margin:0;font-size:12px;color:rgba(255,255,255,.75);">复制到浏览器打开 · 「阅读原文」直达本期网页版</p>\n'
+          f'<section style="margin:14px 0 0;background:#FFFFFF;border-radius:10px;padding:12px;">\n'
+          f'<p style="margin:0;font-size:12px;color:{SUB};">长按识别二维码 · 直达观测站</p>\n'
+          f'<p style="margin:8px 0 2px;font-size:36px;letter-spacing:6px;color:{BRAND};'
+          f'border:1px dashed {BRAND};border-radius:8px;padding:14px 0;">▦ ▣ ▦</p>\n'
+          f'<p style="margin:2px 0 0;font-size:11px;color:{SUB};">（占位：贴稿时插入 weekly/mp/qr-site.png）</p>\n'
+          f'</section>\n</section>\n')
     return md, h
 
 
@@ -255,15 +241,11 @@ def build_article(rec, ov):
     """返回 (md, html_body, meta)。所有数字取自 rec；ov 只允许纯文本（标题/摘要/主编按）。"""
     md, h = [], []
     md.append(f"# 数据库开源生态周刊 · 第 {rec['no']} 期\n\n")
-    for part in (_idbar(rec), _h("本期导读"), _lede(rec), _note(ov), _h("本期深读")):
+    for part in (_idbar(rec), _note(ov), _h("本期深读", "📖")):
         md.append(part[0]); h.append(part[1])
     for a in rec.get("deep") or []:
         m, x = _deep_card(a)
         md.append(m); h.append(x)
-    mh, hh = _h("一句话情报"); mo, ho = _onelines(rec)
-    md += [mh, mo]; h += [hh, ho]
-    mh, hh = _h("本周速览", "⚡"); mg, hg = _glance(rec)
-    md += [mh, mg]; h += [hh, hg]
     for part in (_cta(rec), _foot(rec)):
         md.append(part[0]); h.append(part[1])
 
@@ -327,8 +309,7 @@ def run_checks(rec, md, meta, out_dir=None):
     assert len(meta["title"]) <= 64, f"标题 {len(meta['title'])} 字 >64"
     assert len(meta["digest"]) <= 120, f"摘要 {len(meta['digest'])} 字 >120"
     n = word_count(strip_tags(re.sub(r"[#>|*`\-]", " ", full_md)))
-    # 上限 3,750 = 实测下限 + 缓冲：深读冻结文字 ~2,480（两段制精简令后不可再动）
-    # + 结构必需（身份条/导读/情报/CTA/尾注）~700 + 速览压缩版 ~680；原拍脑袋 3,500 被实测击穿后勘误
+    # 上限 3,750 沿用；12-03 版面令砍导读/情报/速览后实测 ~3,000，上限即天花板，下限防版块缺失
     assert n <= 3750, f"正文 {n} 字 >3750"
     assert n >= 800, f"正文 {n} 字 <800（版块疑似缺失）"
     # 双渲染一致哨兵：与网页版 dist 深读条目数对账（dist 未建时跳过，打印提示）
@@ -337,7 +318,8 @@ def run_checks(rec, md, meta, out_dir=None):
         web = io.open(dp, encoding="utf-8").read()
         seg = web.split("本期深读", 1)[1].split("本周速览", 1)[0]
         n_web_li = seg.count("<li>")
-        n_mp_items = len(re.findall(r"\n- ", "\n" + full_md.split("一句话情报")[0].split("本期深读")[1]))
+        # mp 版 12-03 起只有深读产条目，CTA 也有 "- " 行——锚到 CTA 标题前只数深读
+        n_mp_items = len(re.findall(r"\n- ", "\n" + full_md.split("本期深读", 1)[1].split("观测站", 1)[0]))
         assert n_web_li == n_mp_items, f"深读条目双渲染不一致：网页 {n_web_li} vs 公众号 {n_mp_items}"
     else:
         print("[note] dist 本期页未建，跳过双渲染对账（跑过 gen/build.py 后 selftest 复验）")
