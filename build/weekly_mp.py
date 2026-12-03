@@ -6,13 +6,14 @@
 
 五版块（12-03 用户令「砍导读/情报/速览，只要深读」）：①meta(标题/摘要 -> meta.json)
 ②身份条 ③主编按(草稿 mp.note 可选覆盖，开篇钩子) ④深读三篇(芯片+是什么/适合谁/风险条目化)
-⑤CTA 卡(品牌深色卡推广站点) + 尾注(冻结口径+免责)。「阅读原文」=本期网页版。
+⑤CTA 卡(品牌深色卡推广站点) + 尾注(数据截至口径+免责)。「阅读原文」=本期网页版。
 
 纪律（与网页版同源同规矩）：
   - 数字唯一源 = data/weekly.js 冻结记录（panel/速览/情报/总数逐字取自记录，selftest 逐 token 对账）；
   - 正文零 <a>（公众号外链不可点：项目名纯文本 + 站内搜提示；互动只留「阅读原文」）；
   - HTML 全内联样式（微信编辑器剥 class/style 块），无 script/link/外链资源，单文件自包含；
-  - 标题 ≤64 字、摘要 ≤120 字、正文 ≤3500 字（selftest 断言）。
+  - 三查闸（12-03 用户令）：极字修辞/选稿流程黑话/硬绝对词零容忍，「清一色」必须带「几乎」；
+  - 标题 ≤64 字、摘要 ≤120 字、正文 ≤3,750 字（selftest 断言）。
 
 用法：
   python -I build/weekly_mp.py 9           # 第 9 期出稿
@@ -231,7 +232,7 @@ def _cta(rec):
 
 
 def _foot(rec):
-    t = (f"数据冻结于第 {rec['no']} 期（快照 {rec.get('snap') or '—'}）：文中数字为发刊时点读数，"
+    t = (f"数据截至 {rec['date']}：文中数字为第 {rec['no']} 期发刊时点读数，"
          f"项目最新状态以站内档案为准；选型有风险，采用前请以官方仓库与安全通告为准。")
     return (f"---\n*{t}*\n",
             f'<p style="margin:18px 0 0;font-size:12px;color:{SUB};line-height:1.7;">{esc(t)}</p>\n')
@@ -297,6 +298,23 @@ def assert_self_contained(html_doc):
         assert pat not in html_doc, f"公众号 HTML 含违禁片段 {pat!r}（微信剥外链/脚本，正文只许内联）"
 
 
+# ---- 第六闸（12-03 用户令「三查」）：中立性硬拦 ---------------------------------
+# 只拦「凭感觉加码」的修辞（极字/硬绝对词/裸清一色）与内部选稿黑话；
+# 有数字背书、限定了范围的数据判断（冠军/最快/最猛/无一例外…）走人工分诊不进闸。
+FLOW_JARGON = r"板块席|事件席|类别席|保底|冷却名单|类别轮盘|轮值|冻结"   # 选稿流程话不上公众号
+RHETORIC = r"极[强快高大低多少冷热深重]"                  # 极字修辞：证据数字已在同句，「极」是加戏
+HARD_ABS = r"顶级|极致|绝对|完美|彻底|永远|史上|全网最|无与伦比|首屈一指|遥遥领先|碾压"
+BARE_QYS = r"(?<!几乎)清一色"                            # 清一色必须带「几乎」留余地
+
+
+def assert_tone(*texts):
+    blob = "\n".join(texts)
+    for pat, why in ((FLOW_JARGON, "选稿流程黑话"), (RHETORIC, "极字强修辞"),
+                     (HARD_ABS, "硬绝对词"), (BARE_QYS, "清一色未带几乎")):
+        m = re.search(pat, blob)
+        assert not m, f"[三查] {why}：{m.group(0)!r} 不入公众号稿"
+
+
 def word_count(text):
     return len(" ".join(text.split()))
 
@@ -306,6 +324,7 @@ def run_checks(rec, md, meta, out_dir=None):
     assert_numbers(full_md, rec)
     assert "为什么本期选它" not in full_md, "精简纪律文本混入"
     assert not any(lab == "规模" for lab, _ in rec.get("lede") or []), "导读仍有「规模」行"
+    assert_tone(meta["title"], meta["digest"], full_md)   # 第六闸：三查——黑话/极字/绝对词/裸清一色
     assert len(meta["title"]) <= 64, f"标题 {len(meta['title'])} 字 >64"
     assert len(meta["digest"]) <= 120, f"摘要 {len(meta['digest'])} 字 >120"
     n = word_count(strip_tags(re.sub(r"[#>|*`\-]", " ", full_md)))
@@ -388,9 +407,18 @@ def selftest():
         raise AssertionError("反例未拦截：外链")
     except AssertionError as e:
         assert "href" in str(e) or "<a " in str(e), e
+    # 反例 3：三查闸——极字/流程黑话/硬绝对词/裸清一色/冻结黑话 必拦
+    for bad in ("官方响应极快", "板块席给 pgrust", "顶级工程设计",
+                "增星最快已清一色是 MCP", "数据冻结于第 9 期"):
+        try:
+            assert_tone(bad)
+            raise AssertionError(f"反例未拦截：{bad}")
+        except AssertionError as e:
+            assert "三查" in str(e), e
+    assert_tone("最新发版 v1.18.0 · 已几乎清一色 · 数据截至 2026-12-01")   # 正例不误伤
     # 正例：条目切分与网页版同式（；切分、句号省略）
     assert _items("A；B。；C") == ["A", "B", "C"], _items("A；B。；C")
-    print("[PASS] weekly_mp selftest：数字对账/自包含/篇幅/双渲染一致/反例拦截 全绿")
+    print("[PASS] weekly_mp selftest：数字对账/自包含/三查/篇幅/双渲染一致/反例拦截 全绿")
 
 
 def gen_qr(force=False):
