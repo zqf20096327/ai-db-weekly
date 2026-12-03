@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据库开源生态周刊 · 第 9 期</title>
+<meta name="description" content="Google 开源的企业级数据库 MCP Server 与自定义工具框架：内置连接池、IAM 鉴权与 OpenTelemetry 观测，★17.0k、本周 +79，领跑连接/代理类别。">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://zqf20096327.github.io/ai-db-weekly/weekly/9/">
+<link rel="stylesheet" href="/ai-db-weekly/assets/app.css">
+<style>
+.iss-no-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.iss-nav { margin-left: auto; display: inline-flex; gap: 14px; font-size: 12px; }
+.iss-nav a { color: var(--muted); }
+.iss-nav a:hover { color: var(--accent); }
+.iss-nav .off { color: var(--line); }
+details.article-card { cursor: pointer; }
+details.article-card[open] { cursor: default; }
+details.article-card > summary { display: flex; flex-direction: column; gap: 8px; list-style: none; }
+details.article-card > summary::-webkit-details-marker { display: none; }
+details.article-card .dr-article { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 6px; }
+.issue-panel { grid-template-columns: repeat(2,1fr); }
+.dr-actions { margin-top: 10px; }
+/* 深读正文结构化标签块（12-02）：标签=hero 导读 lede-k 同款令牌，条目字级与 .dr-article p 一致 */
+.dr-blk { margin-top: 12px; }
+.dr-k { display: block; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 2px; }
+.dr-blk p { margin: 6px 0 0; }
+.dr-blk ul { margin: 6px 0 0; padding-left: 17px; }
+.dr-blk li { font-size: 14px; line-height: 1.75; margin: 5px 0; color: var(--ink); }
+
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+<a class="brand" href="/ai-db-weekly/">开源生态<b>观测</b></a>
+<a class="lk on" href="/ai-db-weekly/">周刊</a><a class="lk" href="/ai-db-weekly/archive.html">往期周刊</a><a class="lk" href="/ai-db-weekly/projects/">项目浏览</a><a class="lk" href="/ai-db-weekly/compare/">项目对比</a>
+<span class="spacer"></span>
+<a class="icon-btn" href="/ai-db-weekly/assets/qr-wechat.jpg" target="_blank" rel="noopener" title="联系作者 · 公众号">💬 联系我们</a>
+</div></header>
+<div class="wrap">
+<section class="hero issue-hero">
+    <div class="iss-no-row">
+      <div class="issue-no">第 9 期 <span class="muted">· 2026-12-01 · 每周一刊</span></div>
+      <span class="iss-nav"><a href="/ai-db-weekly/weekly/8/">‹ 上一期</a><a href="/ai-db-weekly/">回到最新</a><a href="/ai-db-weekly/archive.html">往期 →</a></span>
+    </div>
+    <div class="h1-row">
+      <h1>数据库开源生态周刊</h1>
+      <a class="btn primary cta-top" href="/ai-db-weekly/projects/">浏览 11,946 个项目档案 →</a>
+    </div>
+    <div class="issue-slogan">国际 7 库 · 国产 10 库 · 每周更新</div>
+    <div class="lede-label">本期导读</div>
+    <div class="lede">
+<div class="lede-row"><span class="lede-k">看点</span><div class="lede-t">类别轮值到连接/代理，Google 开源的 <a class="jump" href="/ai-db-weekly/p/googleapis/mcp-toolbox/">mcp-toolbox</a> 领跑全类；板块席给单周增星最猛的 Rust 重写 Postgres 项目 <a class="jump" href="/ai-db-weekly/p/malisper/pgrust/">pgrust</a>，详见深读。</div></div>
+<div class="lede-row"><span class="lede-k">风险</span><div class="lede-t">近 7 天<b>新披露</b>安全通告密集：<a class="jump" href="/ai-db-weekly/p/rqlite/rqlite/">rqlite</a> 五周内连出第三起鉴权通告，详见事件席；nocodb、parse-server 等高频自部署项目亦有新披露，宜核对补丁线。</div></div>
+    </div>
+  </section>
+  <main>
+    <section>
+      <div class="sec-title"><h3>💬 一句话情报</h3><span class="line"></span><span class="muted">知道就好 · 数据自动生成</span></div>
+      <div class="card oneline-card"><ul>
+<li><code>thedotmack/claude-mem</code> 本周 <b class="g7">+1640</b> 星，全站第一（现 ★121k）</li>
+<li>内核发版：<a href="/ai-db-weekly/p/clickhouse/clickhouse/"><code>ClickHouse/ClickHouse</code></a> 发布 <b>v26.11.6.4-stable</b>（2026-11-30）</li>
+<li><code>ibrahim317/cursor-chat-transfer</code>（★90）已标记归档，选型避开</li>
+      </ul></div>
+    </section>
+    <section>
+      <div class="sec-title"><h3>📖 本期深读</h3><span class="line"></span><span class="muted">国际开源 · 国产开源 · AI×数据库 · 点卡片读全文</span></div>
+      <div class="grid3 issue-grid">
+<details class="article-card">
+<summary>
+<div class="sector">类别轮值 · 连接/代理</div>
+<h3>连接/代理进入 Agent 时代：Google 开源数据库工具箱 mcp-toolbox</h3>
+<div class="fn mono">googleapis/mcp-toolbox</div>
+<p>Google 开源的企业级数据库 MCP Server 与自定义工具框架：内置连接池、IAM 鉴权与 OpenTelemetry 观测，★17.0k、本周 +79，领跑连接/代理类别。</p>
+<div class="read">阅读全文 ↓</div>
+</summary>
+<div class="dr-article">
+<div class="dr-blk"><span class="dr-k">📌 是什么</span><p>MCP Toolbox for Databases 是 Google 开源的数据库 MCP 服务端与工具框架，把 AI Agent、IDE 与企业数据库之间的接入层做成统一代理：开发期一行命令即可让 Claude Code、Gemini CLI 等客户端连库探索表结构与查询；运行期用声明式 tools.yaml 把受控 SQL、语义检索与 NL2SQL 封装成参数化工具，内置连接池、IAM 鉴权与 OpenTelemetry 观测。传统连接/代理的明星是 PgBouncer、ProxySQL 这类连接池与路由层，近期该类别增星最快的已几乎清一色是面向 AI Agent 的 MCP 接入代理——连接池、鉴权与限流正被重新封装到 MCP 协议之上。</p></div><div class="dr-blk"><span class="dr-k">👥 适合谁</span><ul><li>准备把内部数据库安全暴露给 AI 编程助手或生产级 Agent 的研发与平台团队</li><li>希望统一收口多库权限与观测、避免每个应用各自拼装数据库提示词的架构组</li></ul></div><div class="dr-blk"><span class="dr-k">⚠ 风险观察点</span><ul><li>生产环境切忌把预置的通用 execute_sql 工具直接放给 Agent，务必切到 tools.yaml 参数化白名单模式并配最小权限只读账号</li><li>90 天 9 个小版本意味着工具定义和 SDK 仍在快速演进，升级前要回归配置文件兼容性</li><li>预置工具库对 Google Cloud 系（AlloyDB、BigQuery、Spanner）覆盖最深，自建异构数据库的高级工具齐备度参差不齐</li></ul></div>
+<div class="issue-panel"><div class="ip"><div class="k">Star</div><div class="v mono">17k</div></div><div class="ip"><div class="k">本周增星</div><div class="v mono">+79</div></div><div class="ip"><div class="k">7天提交</div><div class="v mono">15</div></div><div class="ip"><div class="k">90天提交</div><div class="v mono">248</div></div><div class="ip"><div class="k">贡献者</div><div class="v mono">162</div></div><div class="ip"><div class="k">最新发版</div><div class="v mono">v1.18.0</div></div><div class="ip"><div class="k">许可证</div><div class="v mono">Apache-2.0</div></div><div class="ip"><div class="k">活跃度</div><div class="v mono">53/100</div></div></div>
+<div class="dr-actions"><a class="btn" href="/ai-db-weekly/p/googleapis/mcp-toolbox/">项目档案 →</a></div>
+<div class="small muted" style="margin-top:12px">信号面板冻结于第 9 期（快照 20261201）。</div>
+</div>
+</details>
+<details class="article-card">
+<summary>
+<div class="sector">板块主打 · 国际</div>
+<h3>单周 +308 星的 Rust 版 Postgres：pgrust 的高热度与冷现实</h3>
+<div class="fn mono">malisper/pgrust</div>
+<p>兼容 Postgres 18.6 协议与 SQL 方言的 Rust 重写尝试：v0.4-beta 引入 Gravity JIT 引擎与线程并发，★6.3k、本周 +308，但单人维护、90 天仅 4 次公开提交。</p>
+<div class="read">阅读全文 ↓</div>
+</summary>
+<div class="dr-article">
+<div class="dr-blk"><span class="dr-k">📌 是什么</span><p>pgrust 是瞄准「快速分析」的 PostgreSQL 兼容重写：线协议与 SQL 方言兼容 Postgres 18.6，现有驱动、ORM 与 psql 无需修改即可直连。它用 Rust 重构 Postgres 的几块经典包袱——自研向量化 JIT 引擎 Gravity（支持列存与行存，执行计划可编译到 AArch64、x86-64 及浏览器 WebAssembly）、以线程模型替代多进程并发、加入查询调度器与全局统一内存管理器以降低 OOM 宕机风险；官网提供浏览器 WASM 即点即试，v0.4-beta 的宣传帖正在 Postgres 社区引发大量讨论。</p></div><div class="dr-blk"><span class="dr-k">👥 适合谁</span><ul><li>关注 Postgres 内核演进、JIT 向量化引擎与 Rust 数据库工程路线的内核开发者与架构师，适合在测试环境或浏览器沙箱跟踪体验</li></ul></div><div class="dr-blk"><span class="dr-k">⚠ 风险观察点</span><ul><li>巴士因子为 1 且公开提交稀疏，工程透明度与长期维护保障尚未经受社区检验，离生产级数据库仍有很长距离</li><li>「比 ClickHouse 快 3 倍」属于作者单方测试口径，真实混载、并发锁与故障恢复必须独立压测</li><li>v0.4-beta 尚无稳定性承诺</li><li>AGPL-3.0 具备网络服务强传染性，云托管或闭源集成前必须过法务评审</li></ul></div>
+<div class="issue-panel"><div class="ip"><div class="k">Star</div><div class="v mono">6.3k</div></div><div class="ip"><div class="k">本周增星</div><div class="v mono">+308</div></div><div class="ip"><div class="k">7天提交</div><div class="v mono">1</div></div><div class="ip"><div class="k">90天提交</div><div class="v mono">4</div></div><div class="ip"><div class="k">贡献者</div><div class="v mono">1</div></div><div class="ip"><div class="k">最新发版</div><div class="v mono">v0.4-beta</div></div><div class="ip"><div class="k">许可证</div><div class="v mono">AGPL-3.0</div></div><div class="ip"><div class="k">活跃度</div><div class="v mono">2/100</div></div></div>
+<div class="dr-actions"><a class="btn" href="/ai-db-weekly/p/malisper/pgrust/">项目档案 →</a></div>
+<div class="small muted" style="margin-top:12px">信号面板冻结于第 9 期（快照 20261201）。</div>
+</div>
+</details>
+<details class="article-card">
+<summary>
+<div class="sector">事件 · 安全通告</div>
+<h3>五周三起鉴权通告：老牌分布式 SQLite 引擎 rqlite 急推 v10.8.1</h3>
+<div class="fn mono">rqlite/rqlite</div>
+<p>十二年老牌 SQLite+Raft 轻量分布式库（★18.0k）：10 月底至 11-24 连续披露 3 起权限边界漏洞，迭代极勤（90 天 27 版），11-28 已推至 v10.8.1。</p>
+<div class="read">阅读全文 ↓</div>
+</summary>
+<div class="dr-article">
+<div class="dr-blk"><span class="dr-k">📌 是什么</span><p>rqlite 是基于 SQLite 与 Raft 一致性协议的轻量级分布式关系数据库，定位接近「带关系型建模能力的 etcd」：底层用 SQLite 做存储引擎，通过 Raft 在节点间复制状态机，对外提供简单的 HTTP API 与单命令 Docker 启动。它在册的全部 3 条 GitHub 安全通告都落在近五周，且无一例外打在认证与权限隔离边界：10-20 高危 GHSA-j62w-8865-2h7x（查询接口允许 ATTACH DATABASE 越权访问宿主机任意 SQLite 文件，v10.6.3 修复）、10-22 严重 GHSA-f4f3-px5g-gm4x（BACKUP_STREAM 鉴权失效可致数据库泄露并打崩 rqlited，v10.6.4 修复）、11-24 中危 GHSA-rp9c-44g4-v8m3（仅持 join-read-only 凭据可经 Store.Join 驱逐投票节点，v10.7.5 修复）；官方响应很快，11-28 已连续推到 v10.8.1。</p></div><div class="dr-blk"><span class="dr-k">👥 适合谁</span><ul><li>在边缘计算、中小规模服务或内部元数据存储场景中，需要比 MySQL/PG 更轻、又想要标准 SQL 与容错能力的运维与开发团队</li></ul></div><div class="dr-blk"><span class="dr-k">⚠ 风险观察点</span><ul><li>凡在生产启用凭据分级或跨节点管理接口的集群，本周务必核对版本并升级至 v10.7.5 及以上（建议直接跟到 v10.8.1），切勿把节点 Raft/管理端口暴露在不可信网络</li><li>轻量数据库补齐企业级权限模型时最容易在边缘接口（备份流、加入集群、SQLite 扩展语句）留缝，网络层零信任隔离不能省</li><li>90 天 27 版的高频发布虽体现很强的修复能力，但也要求团队把常规滚动升级脚本化，避免版本长期滞后</li></ul></div>
+<div class="issue-panel"><div class="ip"><div class="k">Star</div><div class="v mono">18k</div></div><div class="ip"><div class="k">本周增星</div><div class="v mono">+17</div></div><div class="ip"><div class="k">7天提交</div><div class="v mono">53</div></div><div class="ip"><div class="k">90天提交</div><div class="v mono">800</div></div><div class="ip"><div class="k">贡献者</div><div class="v mono">64</div></div><div class="ip"><div class="k">最新发版</div><div class="v mono">v10.8.1</div></div><div class="ip"><div class="k">许可证</div><div class="v mono">MIT</div></div><div class="ip"><div class="k">活跃度</div><div class="v mono">100/100</div></div></div>
+<div class="dr-actions"><a class="btn" href="/ai-db-weekly/p/rqlite/rqlite/">项目档案 →</a></div>
+<div class="small muted" style="margin-top:12px">信号面板冻结于第 9 期（快照 20261201）。</div>
+</div>
+</details>
+      </div>
+    </section>
+    <section>
+      <div class="sec-title"><h3>⚡ 本周速览</h3><span class="line"></span><span class="muted">只报变化（事件）· 发刊时冻结 · 状态请查工具页</span></div>
+      <div class="grid2">
+<section class="card digest risk">
+<div class="card-head"><h2>🔴 风险预警<span class="hint">本周新披露 11 起 · 停维/归档 243</span></h2>
+<a class="small" href="/ai-db-weekly/projects/" style="color:var(--accent)">全部 →</a></div>
+<div class="d-list">
+<a class="d-item" href="/ai-db-weekly/p/nocodb/nocodb/"><span class="sev">高危</span> <span class="repo">nocodb/nocodb</span><span class="d-meta">2026-11-25 新披露 · ★66k</span></a>
+<a class="d-item" href="/ai-db-weekly/p/teableio/teable/"><span class="sev">高危</span> <span class="repo">teableio/teable</span><span class="d-meta">2026-11-27 新披露 · ★22k</span></a>
+<a class="d-item" href="/ai-db-weekly/p/parse-community/parse-server/"><span class="sev">严重</span> <span class="repo">parse-community/parse-server</span><span class="d-meta">2026-11-28 新披露 · ★21k</span></a>
+<a class="d-item" href="/ai-db-weekly/p/sinaptik-ai/pandas-ai/"><span class="bdg stale">停维</span> <span class="repo">sinaptik-ai/pandas-ai</span><span class="d-meta">90 天零提交 · ★24k</span></a>
+<a class="d-item" href="/ai-db-weekly/p/typicode/lowdb/"><span class="bdg stale">停维</span> <span class="repo">typicode/lowdb</span><span class="d-meta">90 天零提交 · ★23k</span></a>
+<a class="d-item" href="/ai-db-weekly/p/gravitational/teleport/"><span class="bdg stale">停维</span> <span class="repo">gravitational/teleport</span><span class="d-meta">90 天零提交 · ★21k</span></a>
+</div>
+</section>
+<section class="card digest ver">
+<div class="card-head"><h2>📦 版本动态<span class="hint">近 7 天发版 · 官方优先</span></h2>
+<a class="small" href="/ai-db-weekly/projects/" style="color:var(--accent)">全部 →</a></div>
+<div class="d-list">
+<a class="d-item" href="/ai-db-weekly/p/clickhouse/clickhouse/"> <span class="repo">ClickHouse/ClickHouse</span><span class="d-meta"><span class="tag off">官方</span> v26.11.6.4-stable <span class="muted">· 2026-11-30</span> · ★51k</span></a>
+<a class="d-item" href="/ai-db-weekly/p/oracle/opengrok/"> <span class="repo">oracle/opengrok</span><span class="d-meta"><span class="tag off">官方</span> 1.15.0 <span class="muted">· 2026-11-25</span> · ★5.0k</span></a>
+<a class="d-item" href="/ai-db-weekly/p/oceanbase/seekdb/"> <span class="repo">oceanbase/seekdb</span><span class="d-meta"><span class="tag off">官方</span> v1.4.1 <span class="muted">· 2026-11-25</span> · ★3.3k</span></a>
+<a class="d-item" href="/ai-db-weekly/p/polardb/polardb-for-postgresql/"> <span class="repo">polardb/PolarDB-for-PostgreSQL</span><span class="d-meta"><span class="tag off">官方</span> v17.12.1.0 <span class="muted">· 2026-11-25</span> · ★3.2k</span></a>
+<a class="d-item" href="/ai-db-weekly/p/oracle/node-oracledb/"> <span class="repo">oracle/node-oracledb</span><span class="d-meta"><span class="tag off">官方</span> v26.1.0 <span class="muted">· 2026-11-30</span> · ★2.4k</span></a>
+</div>
+</section>
+<section class="card digest gain">
+<div class="card-head"><h2>📈 增星榜<span class="hint">本周 · 全站总榜 · 基线 1124→1201</span></h2>
+<a class="small" href="/ai-db-weekly/projects/" style="color:var(--accent)">全部 →</a></div>
+<div class="d-list">
+<div class="d-item"> <span class="repo">thedotmack/claude-mem</span><span class="d-meta"><span class="g7">+1640</span> · ★121k</span></div>
+<a class="d-item" href="/ai-db-weekly/p/t8y2/dbx/"> <span class="repo">t8y2/dbx</span><span class="d-meta"><span class="g7">+761</span> · ★32k</span></a>
+<a class="d-item" href="/ai-db-weekly/p/elliothux/open-compute/"> <span class="repo">elliothux/open-compute</span><span class="d-meta"><span class="g7">+494</span> · ★4.6k</span></a>
+</div>
+</section>
+<section class="card digest newb">
+<div class="card-head"><h2>🌱 新项目<span class="hint">创建 ≤45 天 · 已归属</span></h2>
+<a class="small" href="/ai-db-weekly/projects/" style="color:var(--accent)">全部 →</a></div>
+<div class="d-list">
+<a class="d-item" href="/ai-db-weekly/p/victoriametrics/logs-benchmark/"> <span class="repo">VictoriaMetrics/logs-benchmark</span><span class="d-meta">★15 · <span class="tag gray">测试/质量</span> · 2026-10-26</span></a>
+<a class="d-item" href="/ai-db-weekly/p/deepdigger69/sqlite-clone/"> <span class="repo">deepdigger69/sqlite-clone</span><span class="d-meta">★5 · <span class="tag gray">内核/引擎</span> · 2026-10-25</span></a>
+<a class="d-item" href="/ai-db-weekly/p/nishchalpr4/alembic-head-fixer/"> <span class="repo">Nishchalpr4/alembic-head-fixer</span><span class="d-meta">★4 · <span class="tag gray">迁移</span> · 2026-10-19</span></a>
+</div>
+</section>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fiyo/dbcheck：RaccoonX（原DBCheck）：开源数据库巡检与运维平台，支持22类数据库… · GitHub 186★</title>
+<meta name="description" content="RaccoonX（原DBCheck）：开源数据库巡检与运维平台，支持22类数据库与839条巡检规则（GitHub 186★，Python 开源）">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "dbcheck", "url": "https://github.com/fiyo/dbcheck", "codeRepository": "https://github.com/fiyo/dbcheck", "description": "RaccoonX（原DBCheck）：开源数据库巡检与运维平台，支持22类数据库与839条巡检规则", "applicationCategory": "DeveloperApplication", "programmingLanguage": "Python", "license": "Apache-2.0", "author": {"@type": "Organization", "name": "fiyo"}, "dateModified": "2026-12-01"}</script>
+<style>
+  /* P10.2 换装：色板/字体与站内 assets/app.css 同源（--accent/-soft/--ink/--muted/--line/--warn-bg）。
+     Inter 走站内同款变量字体：卡在 /p/{owner}/{repo}/ 下，恒三级回到根 assets/（dist 与镜像变体同深度），
+     加载失败自然回落系统栈。 */
+  @font-face { font-family: "Inter"; src: url("../../../assets/fonts/InterVariable.woff2") format("woff2-variations");
+               font-weight: 100 900; font-style: normal; font-display: swap; }
+  :root{
+    --brand:#3352cc; --brand-soft:#eef1fb;
+    --ink:#171a21; --sub:#666c78; --line:#dde2e9;
+    --hi:#fdf3e3; --code-bg:#161b22; --code-ink:#e6edf3;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:#e9edf3; color:var(--ink);
+    font-family:"Inter","Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+    font-size:14px; line-height:1.65; -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+    padding:24px 16px 48px;
+  }
+  b, strong{ font-weight:600; }
+  .card{ max-width:680px; margin:0 auto; background:#fafbfd; border:1px solid var(--line);
+    border-radius:10px; padding:20px 22px; display:flex; flex-direction:column;
+    box-shadow:0 1px 2px rgba(23,26,33,.04), 0 4px 14px rgba(23,26,33,.05);
+    overflow-wrap:anywhere; }   /* 继承属性：亮点里 a/b/c 无空格长串强制可断行，不撑破卡片 */
+  .c-top{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .chip{ font-size:12px; font-weight:600; color:var(--brand); background:var(--brand-soft);
+    padding:3px 8px; border-radius:4px; }
+  .chip.sub{ color:var(--sub); background:transparent; border:1px solid var(--line); font-weight:400; }
+  .c-no{ margin-left:auto; font-size:12px; color:var(--sub); font-variant-numeric:tabular-nums; }
+  .c-body{ display:flex; gap:22px; margin-top:16px; align-items:center; }
+  .c-left{ flex:1.5; min-width:0; }
+  .c-title{ font-size:21px; font-weight:700; letter-spacing:-0.5px; line-height:1.2; }
+  a.c-title{ color:var(--ink); text-decoration:none; }
+  a.c-title:hover{ color:var(--brand); }
+  .pts-label{ margin-top:8px; font-size:12px; font-weight:600; color:var(--ink); }
+  .c-anchor{ font-size:12px; color:var(--sub); margin-top:6px; }
+  .c-anchor b{ color:var(--ink); }
+  .c-meta{ margin-top:6px; font-size:12px; color:var(--sub);
+    display:flex; flex-wrap:wrap; row-gap:2px; line-height:1.5; }
+  .c-meta span{ white-space:nowrap; }
+  .c-meta span:not(:last-child)::after{ content:"\00b7"; margin:0 6px; color:var(--line); }
+  .cap{ margin-top:10px; display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+  .cap-label{ font-size:12px; color:var(--sub); }
+  .capchip{ font-size:12px; font-weight:600; color:var(--brand); background:var(--brand-soft);
+    padding:2px 9px; border-radius:10px; }
+  .capchip.mid{ background:transparent; border:1px solid var(--line); color:var(--sub); font-weight:400; }
+  .c-right{ flex:1; display:flex; flex-direction:column; align-items:flex-end; min-width:0; }
+  .c-star{ font-size:21px; font-weight:700; line-height:1; }
+  .c-star .u{ font-size:14px; color:var(--brand); margin-left:2px; }
+  .spk{ width:100%; height:auto; display:block; margin-top:10px; }
+  .sec{ margin-top:24px; }
+  .t-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;
+    padding-bottom:8px; border-bottom:1px solid var(--line); }
+  .t-title{ font-size:16px; font-weight:700; }
+  .t-sub{ font-size:12px; color:var(--sub); }
+  p{ margin-top:10px; font-size:14px; }
+  p.pain{ color:var(--sub); }
+  p.pain b{ color:var(--ink); }
+  table.t{ width:100%; border-collapse:collapse; font-size:13px; }
+  table.t th{ background:var(--brand); color:#fff; text-align:left; padding:8px 10px; font-weight:600; }
+  table.t th.stars{ text-align:right; }
+  table.t td{ padding:8px 10px; border-bottom:1px solid var(--line); }
+  table.t tr:last-child td{ border-bottom:none; }
+  table.t tr.me td{ background:var(--hi); font-weight:600; }
+  table.t tr.me td:first-child{ border-left:3px solid var(--brand); }
+  table.t td.stars{ text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table.t td a{ color:var(--ink); text-decoration:none; border-bottom:1px solid var(--brand); }
+  table.t td a:hover{ color:var(--brand); }
+  .verdict{ margin-top:4px; display:grid; gap:10px; }
+  .v-item{ border:1px solid var(--line); border-radius:10px; padding:11px 13px; font-size:14px; }
+  .v-item .t{ font-size:12px; font-weight:600; margin-bottom:3px; }
+  pre{ background:var(--code-bg); color:var(--code-ink); border-radius:8px;
+    padding:13px 15px; margin-top:4px; overflow-x:auto; font-size:13px; line-height:1.6; }
+  code{ font-family:ui-monospace,Consolas,"Courier New",monospace; }
+  .users{ margin-top:4px; display:grid; gap:8px; }
+  .user{ font-size:14px; padding-left:12px; border-left:3px solid var(--brand-soft); }
+  ul.pts{ margin-top:8px; padding-left:18px; font-size:14px; color:var(--sub); }
+  ul.pts li{ margin-top:4px; }
+  @media (max-width:600px){
+    .card{ padding:16px; }
+    .c-body{ flex-direction:column; align-items:stretch; }
+    .c-right{ align-items:flex-start; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+<div class="c-top"><span class="chip">dbhub · 项目档案</span><span class="chip sub">管理</span></div>
+<div class="c-body">
+<div class="c-left">
+<a class="c-title" href="https://github.com/fiyo/dbcheck" target="_blank" rel="noopener">dbcheck</a>
+<div class="c-meta"><span>语言 Python</span><span>协议 Apache-2.0</span><span>创建于 2026</span><span>版本 26.11.23.1</span><span>贡献者 4 人</span><span>最近提交 2026-12-01</span><span>90 天 226 commits</span></div>
+<div class="cap"><span class="cap-label">能力</span><span class="capchip" title="backup · 置信 high">备份</span><span class="capchip" title="sql-editor · 置信 high">SQL 编辑器</span><span class="capchip" title="web-console · 置信 high">Web 控制台</span></div>
+</div>
+<div class="c-right"><div class="c-star">186<span class="u">★</span></div><svg class="spk" viewBox="0 0 260 66" role="img" aria-label="dbcheck star trend 180 to 186"><title>dbcheck star 趋势（2026-10-26 至 2026-12-02）</title><desc>由 180 增长至 186</desc><line x1="8" y1="58" x2="252" y2="58" stroke="#dde2e9" stroke-width="1"/><path d="M8.0,58 L8.0,58.0 L14.6,58.0 L21.2,50.0 L27.8,50.0 L34.4,50.0 L41.0,50.0 L54.2,50.0 L60.8,50.0 L67.4,50.0 L73.9,50.0 L80.5,50.0 L87.1,50.0 L93.7,50.0 L106.9,34.0 L120.1,34.0 L126.7,34.0 L133.3,34.0 L139.9,34.0 L153.1,34.0 L166.3,18.0 L172.9,18.0 L179.5,18.0 L186.1,18.0 L199.2,18.0 L205.8,18.0 L212.4,18.0 L219.0,18.0 L232.2,18.0 L238.8,18.0 L245.4,10.0 L252.0,10.0 L252.0,58 Z" fill="rgba(15,118,110,.12)"/><polyline points="8.0,58.0 14.6,58.0 21.2,50.0 27.8,50.0 34.4,50.0 41.0,50.0 54.2,50.0 60.8,50.0 67.4,50.0 73.9,50.0 80.5,50.0 87.1,50.0 93.7,50.0 106.9,34.0 120.1,34.0 126.7,34.0 133.3,34.0 139.9,34.0 153.1,34.0 166.3,18.0 172.9,18.0 179.5,18.0 186.1,18.0 199.2,18.0 205.8,18.0 212.4,18.0 219.0,18.0 232.2,18.0 238.8,18.0 245.4,10.0 252.0,10.0" fill="none" stroke="#3352cc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="252.0" cy="10.0" r="3" fill="#3352cc"/><text x="8" y="64" font-size="11" fill="#666c78">10-26</text><text x="252" y="64" font-size="11" fill="#666c78" text-anchor="end">12-02</text></svg></div>
+</div>
+
+<div class="sec">
+<div class="t-head"><span class="t-title">🧭 简介</span><span class="t-sub">解读层（AI·证据行可回查）</span></div>
+<p>RaccoonX（原DBCheck）：开源数据库巡检与运维平台，支持22类数据库与839条巡检规则</p><p class="pts-label">综述（解读层）</p><p class="pain">RaccoonX（前身为DBCheck）是面向DBA、数据库工程师、DevOps与基础设施团队的跨平台数据库巡检运维平台。它将数据库连接、巡检、慢SQL分析、锁诊断、报告生成等任务整合到一个平台，内置839条巡检规则并提供自动生成Word报告的能力。平台采用可扩展插件架构，AI诊断可接入本地Ollama或云端API。部署方式以Docker为主，镜像支持amd64与arm64双架构，也可通过Linux二进制包（要求glibc≥2.28）或源码（Python 3.10+）安装。</p><ul class="pts"><li>支持22类数据库与数据系统，包含MySQL、PostgreSQL、Oracle、SQL Server、DM8、TiDB、OceanBase、Redis、MongoDB、ClickHouse等，内置839条巡检规则</li><li>提供慢查询分析、锁诊断、索引健康、配置基线对比、历史趋势分析、Oracle AWR解析、定时任务（Cron+Email/Webhook通知）等功能，并可自动生成Word巡检报告与免登录分享链接</li><li>内置MCP Server（12个工具，9只读+3个需审批的写操作）、RAG知识库、多语言UI（9种语言），支持Docker Compose部署及银河麒麟/ARM64（aarch64）服务器部署</li></ul><p class="pts-label">适用场景（解读层）</p><ul class="pts"><li>对混合数据库环境（含信创数据库如DM8、KingbaseES、Vastbase等）执行批量巡检并自动生成巡检报告</li><li>分析慢SQL、锁阻塞、死锁、长事务及索引缺失/冗余问题，配合AI诊断进行辅助分析</li><li>通过MCP Server将数据库巡检能力接入Claude、Cursor等MCP客户端，或通过Cron定时巡检并经Email/Webhook接收通知</li></ul>
+</div>
+
+
+
+<div class="sec">
+<div class="t-head"><span class="t-title">🔌 适配哪些库</span><span class="t-sub">db_scan 程序判定</span></div>
+<p>ClickHouse、Dameng、GBase、MariaDB、MySQL、OceanBase、Oracle、PostgreSQL、SQL Server、TDSQL、TiDB、YashanDB</p>
+</div>
+
+<div class="sec">
+<div class="t-head"><span class="t-title">🎯 同类擂台</span><span class="t-sub">算法圈选 arena_v2.6 · 相似度 ≥0.60 起展</span></div>
+<table class="t"><thead><tr><th scope="col">同类项目</th><th scope="col" class="stars">⭐</th><th scope="col">简介</th><th scope="col" class="stars">相似度</th></tr></thead>
+<tbody>
+<tr class="me"><td><a href="https://github.com/fiyo/dbcheck" target="_blank" rel="noopener">fiyo/dbcheck</a></td><td class="stars">186</td><td>RaccoonX(DBCheck): Open Source Intelligent Database Inspection &amp; Operations Platform</td><td class="stars">1.00</td></tr>
+<tr><td><a href="https://github.com/sqlchat/sqlchat" target="_blank" rel="noopener">sqlchat/sqlchat</a></td><td class="stars">5,852</td><td>Chat-based SQL Client and Editor for the next decade</td><td class="stars">0.71</td></tr>
+<tr><td><a href="https://github.com/dbeaver/cloudbeaver" target="_blank" rel="noopener">dbeaver/cloudbeaver</a></td><td class="stars">5,252</td><td>Cloud Database Manager</td><td class="stars">0.71</td></tr>
+<tr><td><a href="https://github.com/tabixio/tabix" target="_blank" rel="noopener">tabixio/tabix</a></td><td class="stars">2,293</td><td>Tabix.io UI · 3 年未更</td><td class="stars">0.71</td></tr>
+<tr><td><a href="https://github.com/jly8866/archer" target="_blank" rel="noopener">jly8866/archer</a></td><td class="stars">1,556</td><td>基于inception的自动化SQL操作平台，支持SQL执行、LDAP认证、发邮件、OSC、SQL查询、SQL优化建议、权限管理等功能，支持docker镜像 · 3 年未更</td><td class="stars">0.71</td></tr>
+<tr><td><a href="https://github.com/wuranxu/pity" target="_blank" rel="noopener">wuranxu/pity</a></td><td class="stars">685</td><td>🎉一个不再迭代的开源接口测试平台，欢迎大家多提issue多给反馈。 求star⭐，我会尽量更新下去的！ · 2 年未更</td><td class="stars">0.71</td></tr>
+</tbody></table>
+</div>
+
+<div class="sec">
+<div class="t-head"><span class="t-title">📰 近期动态</span><span class="t-sub">enrich · 近 90 天</span></div>
+<p><b>26.11.23.1</b>（11-23）——标准 pg / postgresql 接入既有 JDBC 批量子进程通道：连接器用 org.postgresql.Driver，驱动版本与库名按数据源配置透传，库名缺省为 postgres；首页深采、连接会话、慢查询与大屏指标共用同一轮批量结果，主进程仍不启动 JVM。 Full Changelog: https://github.com/fiyo/DBCheck/compare/v26.11.23.0...v26.11.23.1 ### 修复：标准 PostgreSQL 数据源配置未作用于监控采集 - 数据源中配置的 JDBC 驱动版本此前只用</p><p class="t-sub" style="margin-top:4px;">90 天 30 发 · 安全通告 0</p>
+</div>
+
+
+
+
+</div>
+</body>
+</html>
