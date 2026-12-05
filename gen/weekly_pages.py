@@ -18,6 +18,19 @@ URL 模式 /weekly/{n}/ 属内容页，归 gen 侧声明（数据 URL 才归 bui
     下线（展开 panel 8 格的纯子集）；冻结声明不再提「选稿依据」；
   - 第 ≥9 期正文断言两段制：body ≤2 段、无「为什么本期选它」类选题流程话、导读无「规模」行；
   - SEO 门槛 3000→2000。「规模」导读行与统计情报条归数据侧，freeze_issue 第 10 期起不再产出。
+
+两栏制+本周大盘（2026-12-04 用户裁定 P5，第 10 期起；1-9 期走旧版面字节不变；同日预览返工五条用户令）：
+  - hero 导读区 → 📈 本周大盘：编辑判断文字 + 直筛真链接（browse.js #hash，冻结记录
+    rec.lens.links 程序派生；链接即查证直通车本体，说明文字不上版面）；
+  - 深读两栏分组渲染（col 章：🌐 国际生态在前 / ⭐ 国产生态在后；sub=兼容国际库 上标签；
+    两栏版卡面不挂类别小标——深读只有国际/国产两个板块）；
+  - 免责统一页尾：大盘口径句不再内嵌 hero，改由 issue_html 渲染在页尾（</main> 前）；
+  - slim_check 第 ≥10 期加记录合同断言（rec.lens.text/disc 必在、深读 col 章必在）。
+  - 2026-12-05 七轮骨架（用户令「读者看完要知道干啥」：骨架=一句话+动手/留意/知道，事件在前）：
+    大盘段首标签渲染成导读同款标签芯片（动手=琥珀）；程序派生的「核对范围」句（rec.lens.scope）
+    接在大盘最末小字弱化；slim_check 合同加 scope 必在。无标签的段沿用旧版纯文字行。
+  - 2026-12-05 八轮吸睛（用户令「本周大盘能不能更加吸引人」）：一句话=大字标题行；动手=琥珀带 +
+    条目清单（条目段「· 」归上一个带段标的段渲染）；其余段的条目=缩进清单。
 """
 import glob, io, json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I 隔离模式不自动加脚本目录
@@ -31,6 +44,38 @@ CODE_FN = re.compile(r"<code>([A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*)</code>")
 SIDE = {"intl": "国际", "cn": "国产"}
 GLANCE_LAB = [("risk", "risk", "🔴", "风险预警"), ("ver", "rel", "📦", "版本动态"),
               ("gain", "gain", "📈", "增星榜"), ("newb", "newb", "🌱", "新项目")]   # (css 类=旧版, 数据键, 图标, 名)
+# 七轮骨架段标（与 build/freeze_issue.LENS_LABELS 同表——gen 不 import build，probe 逐位对账防漂移）
+LENS_LABELS = ("一句话", "动手", "留意", "知道", "核对范围")
+
+
+def _lens_label(p):
+    """段首标签切分：「动手：xxx」→ ("动手", "xxx")；无标签 → (None, 原文)。"""
+    for lab in LENS_LABELS:
+        if p.startswith(lab + "：") or p.startswith(lab + ":"):
+            return lab, p[len(lab) + 1:].lstrip()
+    return None, p
+
+
+LENS_ITEM = "·"   # 条目段起始符（与 build/freeze_issue.LENS_ITEM 同值，probe 对账）
+
+
+def _lens_item(p):
+    """条目段（「· 正文」）→ 正文；非条目段返回 None（冻结件经 lens_norm 规范，只有这一种写法）。"""
+    return p[len(LENS_ITEM) + 1:].strip() if p.startswith(LENS_ITEM + " ") else None
+
+
+def _lens_groups(paras):
+    """大盘段分组（与 build/freeze_issue.lens_groups 同式，probe 对账）：带段标的段起一组，其后的条目段
+    归入该组；无段标又非条目的段自成一组。返回 [(段标或 None, 段正文, [条目…]), …]。"""
+    groups = []
+    for p in paras:
+        it = _lens_item(p)
+        if it is not None and groups:
+            groups[-1][2].append(it)
+            continue
+        lab, body = _lens_label(p)
+        groups.append([lab, body, []])
+    return [tuple(g) for g in groups]
 
 # 期号行 + details 卡（静态化新增的微调，视觉零变化）
 EXTRA_CSS = """\
@@ -52,6 +97,45 @@ details.article-card .dr-article { border-top: 1px dashed var(--line); margin-to
 .dr-blk p { margin: 6px 0 0; }
 .dr-blk ul { margin: 6px 0 0; padding-left: 17px; }
 .dr-blk li { font-size: 14px; line-height: 1.75; margin: 5px 0; color: var(--ink); }
+"""
+
+# 本周大盘 + 深读两栏（12-04 P5 同日返工）样式——仅第 10 期起页面附加（1-9 期页面字节不变，勿并进 EXTRA_CSS）
+TWO_COL_CSS = """\
+/* 本周大盘 + 深读两栏（12-04 P5 返工）：直筛真链接行 / 页尾免责卡片 / 栏别小标 */
+.mkt-links { margin: 8px 0 0; font-size: 13px; }
+.mkt-links a { color: var(--accent); }
+.mkt-disc { margin: 16px 0 0; background: var(--card); border: 1px solid var(--line);
+            border-radius: 12px; padding: 12px 16px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.col-label { margin: 18px 0 10px; font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: 1px; }
+/* 七轮骨架段标（12-05）：标签列放宽容 3–4 字（一句话/核对范围）；动手=琥珀；核对范围小字弱化 */
+.lede .mkt-row { grid-template-columns: 62px 1fr; }
+.lede .mkt-row .lede-k { letter-spacing: 1px; white-space: nowrap; }
+.lede .mkt-row.k-do .lede-k { color: var(--warn); }
+.lede .mkt-row .mkt-scope { font-size: 12px; line-height: 1.7; color: var(--muted); text-align: left; }
+/* 八轮吸睛（12-05 用户令「本周大盘能不能更加吸引人」）：一句话=大字标题行；动手=琥珀带 + 条目清单
+   （条目段「· 」逐条成行，项目名+一句简介，读者一眼找到自己在用的）；其余段的条目=缩进清单 */
+.lede .mkt-row.k-one .lede-k { color: var(--accent); }
+.lede .mkt-row.k-one .lede-t { font-size: 19px; font-weight: 600; line-height: 1.55;
+                               letter-spacing: -.2px; text-align: left; }
+/* 九轮瘦身（12-05 用户令「占的篇幅太大」）：不动内容只收版面——大盘行距 1.85→1.7、行间 gap/卡距收紧；
+   清单 13px；≤719px 清单改内联流式（一条一行 → 一段，「· 」内联分隔，与 mp 同式；
+   分隔空格用 NBSP——content 里的普通空格会被浏览器空白折叠吞掉，2x 放大实测「·nocodb」零空隙）。
+   注意 .lede 行只对第 10 期起页面生效（TWO_COL_CSS 只挂在有 lens 的期），1-9 期 .lede 样式字节不变 */
+.lede { gap: 4px; padding: 10px 14px; }
+.lede .mkt-row .lede-t { line-height: 1.7; }
+.lede .mkt-row.k-do { background: var(--warn-bg); border-left: 3px solid var(--warn);
+                      border-radius: 0 8px 8px 0; padding: 7px 10px; margin: 1px 0; }
+.lede .mkt-row .mkt-list { margin: 3px 0 0; padding-left: 1.15em; text-align: left;
+                           font-size: 13px; line-height: 1.6; }
+.lede .mkt-row .mkt-list li { margin: 1px 0; break-inside: avoid; }
+.lede .mkt-row.k-do .mkt-list li::marker { color: var(--warn); }
+@media (min-width: 720px) { .lede .mkt-row.k-do .mkt-list { columns: 2; column-gap: 28px; } }
+@media (max-width: 719px) {
+  .lede .mkt-row .mkt-list { padding-left: 0; }
+  .lede .mkt-row .mkt-list li { display: inline; margin: 0; }
+  .lede .mkt-row .mkt-list li::before { content: "·\\00a0"; color: var(--warn); }
+  .lede .mkt-row .mkt-list li::after { content: "\\00a0"; }
+}
 """
 
 ARCHIVE_CSS = """\
@@ -98,7 +182,8 @@ SLIM_NO = 9          # 精简纪律自第 9 期起（1-8 期为已发刊冻结�
 SLIM_BAN = ("为什么本期选它", "为什么登上", "为什么选它", "保底席位", "冷却名单", "类别轮盘")
 
 def slim_check(no, d):
-    """精简纪律断言：深读两段制（是什么+适合谁/风险）、正文与导读不写选题流程话。"""
+    """精简纪律断言：深读两段制（是什么+适合谁/风险）、正文与导读不写选题流程话。
+    第 ≥10 期加记录合同断言（P5）：本周大盘板块与两栏章必在（缺=冻结记录残缺，构建即崩）。"""
     if no < SLIM_NO:
         return
     for lab, _ in d.get("lede") or []:
@@ -109,6 +194,13 @@ def slim_check(no, d):
         for p in body:
             hit = next((b for b in SLIM_BAN if b in p), None)
             assert not hit, f"第 {no} 期 {a.get('fn')} 正文含流程话「{hit}」"
+    if no >= 10:
+        L = d.get("lens") or {}
+        assert L.get("text"), f"第 {no} 期缺本周大盘（rec.lens.text）"
+        assert L.get("disc"), f"第 {no} 期缺大盘免责口径句（rec.lens.disc）"
+        assert L.get("scope"), f"第 {no} 期缺大盘核对范围句（rec.lens.scope，程序派生——12-05 七轮）"
+        for a in d.get("deep") or []:
+            assert a.get("col") in ("cn", "intl"), f"第 {no} 期 {a.get('fn')} 深读缺两栏章（col）"
 
 # ---------- 内链重写 ----------
 
@@ -141,6 +233,43 @@ def relink(html, act, cfg, cnt):
 
 # ---------- 整期版面（首页与各期页共用；版面=旧 index.html 原排版静态直出） ----------
 
+def _market_block(d, cfg):
+    """本周大盘块（第 10 期起替代导读区）：编辑判断文字 + 直筛真链接（browse.js #hash，
+    冻结记录 rec.lens.links 程序派生，编辑零手写）。2026-12-04 预览返工：链接即查证直通车
+    本体、说明文字不上版面（删「查证直通车：」前缀与教学句）；免责口径句不再内嵌 hero，
+    由 issue_html 统一渲染在页尾。**分段保留**（同日用户令）：lens.text 空行分段，逐段一行。
+    2026-12-05 七轮骨架（用户令「读者看完要知道干啥」）：段首标签（一句话/动手/留意/知道）渲染成
+    导读同款标签芯片（.lede-k；动手=琥珀）——读者一眼看到「动手」；程序派生的「核对范围」句
+    （rec.lens.scope）接在最末、小字弱化。无标签的段沿用旧版纯文字行。
+    八轮（用户令「本周大盘能不能更加吸引人」）：版面给层次——一句话=.k-one 大字标题行；
+    动手=.k-do 琥珀带，条目段渲染成 .mkt-list 清单；其余段的条目=缩进清单。
+    九轮（用户令「占的篇幅太大」）：DOM 不动纯 CSS 瘦身——清单 13px、行距/卡距收紧、
+    ≤719px 清单内联流式（一条一行 → 一段）。"""
+    L = d.get("lens") or {}
+    paras = [p.strip() for p in (L.get("text") or "").split("\n\n") if p.strip()]
+    scope = (L.get("scope") or "").strip()
+    rows = ""
+    for lab, body, items in _lens_groups(paras):
+        # 八轮：条目段渲染成清单（动手=琥珀带内的行动清单）；无条目时输出与七轮逐字节相同
+        lst = ('<ul class="mkt-list">%s</ul>' % "".join("<li>%s</li>" % C.esc(x) for x in items)) if items else ""
+        if lab:
+            k = " k-do" if lab == "动手" else (" k-one" if lab == "一句话" else "")
+            rows += ('    <div class="lede-row mkt-row%s"><span class="lede-k">%s</span>'
+                     '<div class="lede-t">%s%s</div></div>\n' % (k, C.esc(lab), C.esc(body), lst))
+        else:
+            rows += '    <div class="lede-row"><div class="lede-t">' + C.esc(body) + lst + '</div></div>\n'
+    if scope:
+        lab, body = _lens_label(scope)
+        rows += ('    <div class="lede-row mkt-row"><span class="lede-k">%s</span>'
+                 '<div class="lede-t mkt-scope">%s</div></div>\n' % (C.esc(lab or ""), C.esc(body)))
+    lk = " · ".join(
+        f'<a href="{C.esc(C.url("/projects/", cfg))}#{C.esc(x.get("q") or "")}">{C.esc(x.get("label") or "")}</a>'
+        for x in (L.get("links") or []))
+    lk_html = (f'    <div class="mkt-links">{lk}</div>') if lk else ""
+    return ('    <div class="lede-label">📈 本周大盘</div>\n    <div class="lede">\n'
+            + rows.rstrip("\n") + ("\n" + lk_html if lk_html else "") + '\n    </div>')
+
+
 def _hero(d, act, cfg, cnt, nos, home):
     no = d["no"]
     prev = [x for x in nos if x < no]; nxt = [x for x in nos if x > no]
@@ -153,6 +282,10 @@ def _hero(d, act, cfg, cnt, nos, home):
         f'<div class="lede-row"><span class="lede-k">{C.esc(lab)}</span>'
         f'<div class="lede-t">{relink(txt, act, cfg, cnt)}</div></div>'
         for lab, txt in (d.get("lede") or []))
+    if (d.get("lens") or {}).get("text"):
+        lede_area = _market_block(d, cfg)            # 第 10 期起：大盘替导读
+    else:
+        lede_area = f'    <div class="lede-label">本期导读</div>\n    <div class="lede">\n{lede}\n    </div>'
     return f"""<section class="hero issue-hero">
     <div class="iss-no-row">
       <div class="issue-no">第 {no} 期 <span class="muted">· {C.esc(d["date"])} · 每周一刊</span></div>
@@ -163,10 +296,7 @@ def _hero(d, act, cfg, cnt, nos, home):
       <a class="btn primary cta-top" href="{C.esc(C.url("/projects/", cfg))}">浏览 {len(act):,} 个项目档案 →</a>
     </div>
     <div class="issue-slogan">国际 7 库 · 国产 10 库 · 每周更新</div>
-    <div class="lede-label">本期导读</div>
-    <div class="lede">
-{lede}
-    </div>
+{lede_area}
   </section>"""
 
 def _dr_items(s):
@@ -195,19 +325,27 @@ def _dr_body(a):
     return "".join(out)
 
 
-def _deep_cards(d, act, cfg, cnt):
-    out = []
-    for a in d.get("deep") or []:
-        paras = _dr_body(a)
-        panel = ('<div class="issue-panel">' + "".join(
-            f'<div class="ip"><div class="k">{C.esc(k)}</div><div class="v mono">{C.esc(v)}</div></div>'
-            for k, v in a["panel"]) + "</div>") if a.get("panel") else ""
-        fn = a.get("fn") or ""
-        card_link = (f'<div class="dr-actions"><a class="btn" href="{C.esc(C.url("/p/" + fn.lower() + "/", cfg))}">'
-                     f'项目档案 →</a></div>') if fn.lower() in act else ""
-        out.append(
-            f'<details class="article-card">\n<summary>\n'
-            f'<div class="sector">{C.esc(a.get("tag") or "")}</div>\n'
+def _one_card(a, d, act, cfg):
+    """单张深读 details 卡（两栏/旧版面共用；1-9 期渲染路径字节不变）。"""
+    paras = _dr_body(a)
+    panel = ('<div class="issue-panel">' + "".join(
+        f'<div class="ip"><div class="k">{C.esc(k)}</div><div class="v mono">{C.esc(v)}</div></div>'
+        for k, v in a["panel"]) + "</div>") if a.get("panel") else ""
+    fn = a.get("fn") or ""
+    card_link = (f'<div class="dr-actions"><a class="btn" href="{C.esc(C.url("/p/" + fn.lower() + "/", cfg))}">'
+                 f'项目档案 →</a></div>') if fn.lower() in act else ""
+    if a.get("col"):
+        # 两栏版（第 10 期起）：深读只有国际生态/国产生态两个板块，卡面不挂类别小标
+        # （2026-12-04 用户令）；跨中项目只留「兼容国际库」灰标
+        sector_html = ('<div class="sector"><span class="tag gray">兼容国际库</span></div>\n'
+                       if a.get("sub") == "兼容国际库" else "")
+    else:
+        # 1-9 期回放路径：原样渲染（含空 tag 的空 div），字节不变
+        sector = C.esc(a.get("tag") or "")
+        if a.get("sub") == "兼容国际库":
+            sector += ' <span class="tag gray">兼容国际库</span>'
+        sector_html = f'<div class="sector">{sector}</div>\n'
+    return (f'<details class="article-card">\n<summary>\n{sector_html}'
             f'<h3>{C.esc(a.get("title") or "")}</h3>\n'
             f'<div class="fn mono">{C.esc(fn)}</div>\n'
             f'<p>{C.esc(a.get("summary") or "")}</p>\n'
@@ -215,7 +353,34 @@ def _deep_cards(d, act, cfg, cnt):
             f'<div class="dr-article">\n{paras}\n{panel}\n{card_link}\n'
             f'<div class="small muted" style="margin-top:12px">信号面板冻结于第 {d["no"]} 期'
             f'（快照 {C.esc(d.get("snap") or "—")}）。</div>\n</div>\n</details>')
-    return "\n".join(out)
+
+
+def _deep_cards(d, act, cfg):
+    return "\n".join(_one_card(a, d, act, cfg) for a in d.get("deep") or [])
+
+
+COL_LABELS = (("intl", "🌐 国际生态"), ("cn", "⭐ 国产生态"))
+
+
+def _deep_section(d, act, cfg):
+    """深读区块：第 10 期起两栏分组（国际在前/国产在后，跨中标「兼容国际库」）；
+    1-9 期走旧版面——本函数旧分支与改造前模板逐字节一致（老刊页面一字不变）。"""
+    deep = d.get("deep") or []
+    if not ((d.get("lens") or {}).get("text") and deep and all(a.get("col") for a in deep)):
+        return ('    <section>\n      <div class="sec-title"><h3>📖 本期深读</h3>'
+                '<span class="line"></span><span class="muted">国际开源 · 国产开源 · AI×数据库 · 点卡片读全文</span></div>\n'
+                '      <div class="grid3 issue-grid">\n'
+                + _deep_cards(d, act, cfg) + '\n      </div>\n    </section>')
+    parts = ['    <section>\n      <div class="sec-title"><h3>📖 本期深读</h3>'
+             '<span class="line"></span><span class="muted">国际/国产两栏 · 点卡片读全文</span></div>']
+    for col, label in COL_LABELS:
+        grp = [a for a in deep if a.get("col") == col]
+        if not grp:
+            continue
+        parts.append(f'      <div class="col-label">{label}</div>\n      <div class="grid3 issue-grid">\n'
+                     + "\n".join(_one_card(a, d, act, cfg) for a in grp) + '\n      </div>')
+    parts.append("    </section>")
+    return "\n".join(parts)
 
 def _d_item(r, act, cfg, cnt):
     fn = r.get("fn") or ""
@@ -242,8 +407,11 @@ def _digest(d, act, cfg, cnt):
     return "\n".join(out)
 
 def issue_html(d, act, cfg, cnt, nos, home=False):
-    """整期版面：hero（期号行/h1/slogan/数字行/导读）+ 一句话情报 + 深读卡 + 速览四卡。"""
+    """整期版面：hero（期号行/h1/slogan/导读或本周大盘）+ 一句话情报 + 深读卡（10 期起两栏）
+    + 速览四卡 + 页尾统一免责（10 期起：大盘口径句，2026-12-04 用户令——免责统一放文章最后）。"""
     onelines = "\n".join(f"<li>{relink(t, act, cfg, cnt)}</li>" for t in d.get("onelines") or [])
+    disc = ((d.get("lens") or {}).get("disc") or "").strip()
+    disc_html = f'\n    <div class="mkt-disc">{C.esc(disc)}</div>' if disc else ""
     return (_hero(d, act, cfg, cnt, nos, home) + f"""
   <main>
     <section>
@@ -252,18 +420,13 @@ def issue_html(d, act, cfg, cnt, nos, home=False):
 {onelines}
       </ul></div>
     </section>
-    <section>
-      <div class="sec-title"><h3>📖 本期深读</h3><span class="line"></span><span class="muted">国际开源 · 国产开源 · AI×数据库 · 点卡片读全文</span></div>
-      <div class="grid3 issue-grid">
-{_deep_cards(d, act, cfg, cnt)}
-      </div>
-    </section>
+{_deep_section(d, act, cfg)}
     <section>
       <div class="sec-title"><h3>⚡ 本周速览</h3><span class="line"></span><span class="muted">只报变化（事件）· 发刊时冻结 · 状态请查工具页</span></div>
       <div class="grid2">
 {_digest(d, act, cfg, cnt)}
       </div>
-    </section>
+    </section>{disc_html}
   </main>""")
 
 # ---------- 各期页 ----------
@@ -275,8 +438,9 @@ def issue_desc(d):
 def gen_issue_page(d, act, cfg, ct, out_dir, cnt, nos):
     rel = URL_FIRST.format(n=d["no"])
     p = os.path.join(out_dir, *rel.lstrip("/").split("/"), "index.html")
+    css = EXTRA_CSS + (TWO_COL_CSS if (d.get("lens") or {}).get("text") else "")   # 1-9 期页面样式字节不变
     C.dump(p, C.page_legacy(cfg, f"数据库开源生态周刊 · 第 {d['no']} 期", issue_desc(d),
-                            ct["base"] + rel, issue_html(d, act, cfg, cnt, nos), "/", EXTRA_CSS))
+                            ct["base"] + rel, issue_html(d, act, cfg, cnt, nos), "/", css))
     return p
 
 # ---------- 往期索引（旧 archive.html 原排版静态直出） ----------
@@ -310,7 +474,7 @@ def archive_html(issues, cfg, ct, out_dir):
 </article>""")
     body = f"""<section class="hero" style="padding:30px 0 6px">
     <h1>往期周刊</h1>
-    <p>全部往期按期号倒序。深读按「类别轮值 + 板块主打 + 本周事件」三席选出；数字与速览冻结于发刊快照，往期所见即当时所记。</p>
+    <p>全部往期按期号倒序。深读第 1–9 期按「类别轮值 + 板块主打 + 本周事件」三席选出，第 10 期起两栏两席（国际/国产各一篇）；数字与速览冻结于发刊快照，往期所见即当时所记。</p>
   </section>
   <main>
     <section class="card">
@@ -321,7 +485,7 @@ def archive_html(issues, cfg, ct, out_dir):
   <footer>往期周刊 · 共 {len(issues)} 期 · 内容与数据冻结于各期快照 · <a href="{C.esc(C.url("/", cfg))}">回到最新期 →</a></footer>"""
     p = os.path.join(out_dir, "archive.html")
     C.dump(p, C.page_legacy(cfg, "往期周刊 · 数据库开源生态观测",
-                            "数据库开源生态周刊往期目录：每期看点、三篇深读、一周速览与生态体检，链接直达各期全文。",
+                            "数据库开源生态周刊往期目录：每期看点、深读、一周速览与生态体检，链接直达各期全文。",
                             ct["base"] + "/archive.html", body, "/archive.html", ARCHIVE_CSS))
     return p
 

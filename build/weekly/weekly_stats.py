@@ -179,6 +179,19 @@ def main():
                    key=lambda r: (-(r[I["G7"]] or 0), -r[I["ST"]]))[:6]
     print("  类别席[%s]候选: " % wheel + ("、".join("%s(★%s,+%s,C7=%s)" % (r[I["FN"]], fmtk(r[I["ST"]]), r[I["G7"]] or 0, r[I["C7"]]) for r in cand) or "（空）"))
     print("  板块席[%s]候选: " % side + ("、".join("%s(★%s,+%s,%s)" % (r[I["FN"]], fmtk(r[I["ST"]]), r[I["G7"]] or 0, r[I["CAT"]]) for r in scand) or "（空）"))
+    # 两栏候选（2026-12-04 两栏制：每期国际/国产两栏深读都不能空，D2 裁定；未归属不进两栏，D6 裁定）
+    intl_cand = sorted([r for r in rows if FZ.side_kind(r[I["DBS"]]) == "国际"],
+                       key=lambda r: (-(r[I["G7"]] or 0), -r[I["ST"]]))[:6]
+    cn_cand = sorted([r for r in rows if FZ.side_kind(r[I["DBS"]]) == "国产"],
+                     key=lambda r: (-(r[I["G7"]] or 0), -r[I["ST"]]))[:6]
+    print("  国际栏候选: " + ("、".join(
+        "%s(★%s,+%s,%s)" % (r[I["FN"]], fmtk(r[I["ST"]]), r[I["G7"]] or 0, r[I["CAT"]])
+        for r in intl_cand) or "（空）"))
+    print("  国产栏候选: " + ("、".join(
+        "%s(★%s,+%s,%s,%s[%s])" % (r[I["FN"]], fmtk(r[I["ST"]]), r[I["G7"]] or 0, r[I["CAT"]],
+                                   FZ.side_sub(r[I["DBS"]]),
+                                   "/".join(sorted(set(r[I["DBS"]] or []) & set(FZ.CN_DBS))))
+        for r in cn_cand) or "（空）"))
     print("")
     print("STATS DONE")
 

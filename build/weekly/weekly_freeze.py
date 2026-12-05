@@ -4,6 +4,7 @@
 先决条件（按序，见 docs/周刊SOP.md）：
   1. weekly_stats.py 已产 _wk_hist/week_<no>.json
   2. weekly/issues/issue-<no>.json 草稿已写好（深读=人工选题）
+  3. 第 10 期起：weekly_lens.py 已产 _wk_hist/lens_<no>.json（大盘数字走槽位对账）
 
 用法（dbhub_page 仓根）:
   python -I build/weekly/weekly_freeze.py 9
@@ -48,7 +49,8 @@ def main():
     draft_path = os.path.join(HERE, "..", "..", "weekly", "issues", "issue-%03d.json" % args.no)
     draft_path = os.path.normpath(draft_path)
     if not os.path.exists(draft_path):
-        raise SystemExit("无草稿 %s——先人工选题写 issue-%03d.json（深读三篇）" % (draft_path, args.no))
+        raise SystemExit("无草稿 %s——先人工选题写 issue-%03d.json（第 10 期起深读两篇=国际栏+国产栏各一，"
+                         "1-9 期三篇）" % (draft_path, args.no))
 
     pub = args.pub or pub_date_of(args.no)
     if not pub:
@@ -58,8 +60,17 @@ def main():
     meta, rows = cache["meta"], cache["rows"]
     draft = json.load(io.open(draft_path, encoding="utf-8"))
     assert draft.get("no", args.no) == args.no, "草稿期号不符"
-    FZ.slim_gate(args.no, draft)                          # 精简闸门（2026-12-02）：两段制/流程话黑名单/无「规模」行
-    rec = FZ.build_record(args.no, pub, draft, meta, rows, FZ.stats(meta, rows))
+
+    lens = None
+    lens_path = os.path.join(HIST, "lens_%03d.json" % args.no)
+    if args.no >= 10 and not os.path.exists(lens_path):
+        raise SystemExit("缺大盘底稿 %s——先跑 weekly_lens.py --no %d（SOP Runbook 2.5），"
+                         "第 10 期起大盘数字走槽位对账" % (lens_path, args.no))
+    if os.path.exists(lens_path):
+        lens = json.load(io.open(lens_path, encoding="utf-8"))
+
+    FZ.slim_gate(args.no, draft, rows, lens)   # 精简+两栏+大盘闸：两段制/流程话/两栏配额/主编按废除/大盘三道文字闸+槽位对账
+    rec = FZ.build_record(args.no, pub, draft, meta, rows, FZ.stats(meta, rows), lens)
     FZ.save_weekly(args.no, rec)
     print("OK 第 %d 期已冻结（%s · 快照 %s，深读 %d 篇，收录 %s）"
           % (args.no, pub, rec["snap"], len(rec["deep"]), format(rec["total"], ",")))

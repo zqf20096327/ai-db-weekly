@@ -20,9 +20,13 @@ def gen_home(cfg, ct, out_dir):
     act = W.active_fns(cfg)
     cnt = {"j_link": 0, "j_drop": 0, "c_link": 0, "g_link": 0}
     p = os.path.join(out_dir, "index.html")
+    # 12-05 部署前修（P7 隐患）：最新一期带 lens（第 10 期起）时首页也须挂大盘样式，否则 hero 的
+    # k-one 大字行/k-do 琥珀带/mkt-list 清单裸奔（各期页 gen_issue_page 已条件挂，首页漏了）；
+    # 第 9 期（无 lens）css 与旧值逐字节相同（probe 对 dist/index.html 逐字节对拍）
+    css = W.EXTRA_CSS + (W.TWO_COL_CSS if (d.get("lens") or {}).get("text") else "")
     C.dump(p, C.page_legacy(cfg, f"数据库开源生态周刊 · 第 {d['no']} 期", W.issue_desc(d),
                             ct["base"] + "/", W.issue_html(d, act, cfg, cnt, nos, home=True),
-                            "/", W.EXTRA_CSS))
+                            "/", css))
     t = io.open(p, encoding="utf-8").read()
     txt = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)[\s\S]*?</\1>", "", t))
     n = len(" ".join(txt.split()))
